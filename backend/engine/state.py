@@ -252,7 +252,7 @@ class GameState:
         max_raise_to = player.street_bet + player.stack
 
         reopened = not player.has_acted or owed >= self.last_raise_size
-        can_raise = player.stack > owed and reopened and self._others_can_act(player)
+        can_raise = player.stack > owed and reopened and self._others_can_wager(player)
         raise_type: ActionType | None = None
         if can_raise:
             raise_type = ActionType.BET if self.current_bet == 0 else ActionType.RAISE
@@ -368,8 +368,20 @@ class GameState:
                 return candidate
         raise AssertionError("no dealt-in players")  # unreachable: start() validates
 
-    def _others_can_act(self, player: PlayerState) -> bool:
-        return any(p.can_act for p in self.players if p.seat != player.seat)
+    def _others_can_wager(self, player: PlayerState) -> bool:
+        """Whether another live player could still put chips in beyond the current bet.
+
+        A player who is all-in, or who is covered by a shorter stack, cannot
+        call anything more. A raise is then pointless: nobody can match it, so
+        the extra chips would just come back as an uncalled bet. Standard rules
+        (and PokerKit) therefore only allow a raise when some opponent could
+        call it. Found by the PokerKit differential test.
+        """
+        return any(
+            p.is_live and p.stack > 0 and p.street_bet + p.stack > self.current_bet
+            for p in self.players
+            if p.seat != player.seat
+        )
 
     def _call_target(self, player: PlayerState) -> int:
         """The street total this player must reach to call.
@@ -380,7 +392,7 @@ class GameState:
         than a full blind: the small blind should not have to pay up to the
         full blind only for the excess to be returned.
         """
-        if self._others_can_act(player):
+        if self._others_can_wager(player):
             return self.current_bet
         highest_live = max(
             p.street_bet for p in self.players if p.is_live and p.seat != player.seat
@@ -397,7 +409,7 @@ class GameState:
         # Has not acted but already matches the bet, e.g. the big blind's option
         # or the first player on a new street. They only need to act if someone
         # else could still respond to a bet.
-        return self._others_can_act(player)
+        return self._others_can_wager(player)
 
     def _next_to_act(self, after: int) -> int | None:
         n = len(self.players)

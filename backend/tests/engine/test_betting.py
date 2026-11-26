@@ -207,3 +207,18 @@ def test_invalid_hand_setup(
             small_blind=small_blind,
             big_blind=100,
         )
+
+
+def test_raise_not_offered_when_no_opponent_can_call_it() -> None:
+    """Regression test, found by the PokerKit differential test.
+
+    Seats 5 and 0 are all-in for different amounts, and seat 1 folds. Seat 3 is
+    still live but covered, so it cannot call anything above 2394. A raise by
+    seat 2 could not be matched by anyone, so it must not be offered.
+    """
+    state, _ = start([2394, 575, 2417, 144, 74, 1945], button=2)
+    play(state, "5: raise 1945", "0: raise 2394", "1: fold")
+    assert state.to_act == 2
+    legal = state.legal_actions()
+    assert legal.raise_type is None
+    assert legal.call_amount == 2394

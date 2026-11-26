@@ -1,5 +1,6 @@
 """All-ins, side pots, split pots, odd chips, and runouts: where poker engines hide bugs."""
 
+from backend.engine.actions import Action
 from backend.engine.events import Event, PotAwarded, ShowdownRevealed, StreetDealt
 from backend.engine.observation import Street
 from backend.tests.helpers import awards, play, returned, stacks, start
@@ -126,3 +127,21 @@ def test_four_way_all_in_with_three_side_pots() -> None:
         (200, (1,)),  # kings beat fives
     ]
     assert stacks(state) == [100, 500, 0, 400]
+
+
+def test_two_odd_chips_go_one_each_to_the_first_two_winners_left_of_button() -> None:
+    # Seat 1 folds its small blind, leaving 50 dead money. The pot is then 350,
+    # which three tied players cannot split evenly: 2 odd chips. Each odd chip
+    # goes to a different winner, in order left of the button (seats 2, then 3).
+    # The chips are not both handed to one player.
+    state, _ = start(
+        [1000] * 4,
+        holes=["2c 3d", "4c 5d", "6c 7d", "8c 9d"],
+        board="As Ks Qs Js Ts",  # royal flush on the board: everyone still in ties
+        button=0,
+    )
+    events = play(state, "3: call", "0: call", "1: fold", "2: check")
+    while not state.is_complete:
+        events += state.apply_action(Action.check())
+    assert awards(events) == [(350, (2, 3, 0), (117, 117, 116))]
+    assert stacks(state) == [1016, 950, 1017, 1017]
