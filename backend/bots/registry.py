@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from backend.bots.base import Bot
 from backend.bots.cast import make_kai, make_margaret, make_vince
@@ -12,6 +13,23 @@ from backend.bots.rule_bot import RuleBot
 
 BotFactory = Callable[[str, int], Bot]  # (display name, seed) -> bot
 
+_DEFAULT_STRATEGY = Path(__file__).resolve().parent.parent / "cfr" / "strategies" / "professor.json"
+
+
+def _make_professor(name: str, seed: int) -> Bot:
+    from backend.bots.cfr_bot import CFRBot
+    from backend.cfr.holdem_abs import AbstractHoldEm, HoldEmConfig
+    from backend.cfr.mccfr import ExternalSamplingMCCFR
+
+    if _DEFAULT_STRATEGY.exists():
+        return CFRBot(name, strategy_path=_DEFAULT_STRATEGY, seed=seed)
+    # Tiny on-the-fly training so the CLI works before a full training run.
+    store = ExternalSamplingMCCFR(
+        AbstractHoldEm(HoldEmConfig(starting_stack=10), seed=seed), seed=seed
+    ).train(200)
+    return CFRBot(name, store=store, seed=seed)
+
+
 BOT_TYPES: dict[str, BotFactory] = {
     "random": lambda name, seed: RandomBot(name, seed=seed),
     "rule": lambda name, _seed: RuleBot(name),
@@ -19,6 +37,7 @@ BOT_TYPES: dict[str, BotFactory] = {
     "vince": lambda name, seed: make_vince(name, seed=seed),
     "margaret": lambda name, seed: make_margaret(name, seed=seed),
     "kai": lambda name, seed: make_kai(name, seed=seed),
+    "professor": _make_professor,
 }
 
 
