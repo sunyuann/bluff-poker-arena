@@ -3,6 +3,7 @@ import random
 import pytest
 
 from backend.bots.base import Bot, Decision
+from backend.bots.monte_carlo_bot import MonteCarloBot
 from backend.bots.random_bot import RandomBot
 from backend.bots.registry import create_bot
 from backend.bots.rule_bot import RuleBot
@@ -12,6 +13,8 @@ from backend.engine.cards import parse_cards
 from backend.engine.observation import PlayerObservation
 from backend.engine.state import GameState
 from backend.tests.helpers import play, start
+
+_ALWAYS_LEGAL = (RandomBot, RuleBot, MonteCarloBot)
 
 
 @pytest.mark.parametrize(
@@ -93,7 +96,7 @@ def play_random_hands(bots: list[Bot], hands: int, seed: int) -> None:
             decision = bots[state.to_act].decide(obs)
             action, note = obs.legal.correct(decision.action, decision.amount)
             assert decision.reasoning
-            if isinstance(bots[state.to_act], RandomBot | RuleBot):
+            if isinstance(bots[state.to_act], _ALWAYS_LEGAL):
                 assert note is None, f"{bots[state.to_act]} chose an illegal {decision}"
             state.apply_action(action)
 

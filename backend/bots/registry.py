@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from backend.bots.base import Bot
+from backend.bots.monte_carlo_bot import MonteCarloBot
 from backend.bots.random_bot import RandomBot
 from backend.bots.rule_bot import RuleBot
 
@@ -13,6 +14,7 @@ BotFactory = Callable[[str, int], Bot]  # (display name, seed) -> bot
 BOT_TYPES: dict[str, BotFactory] = {
     "random": lambda name, seed: RandomBot(name, seed=seed),
     "rule": lambda name, _seed: RuleBot(name),
+    "montecarlo": lambda name, seed: MonteCarloBot(name, seed=seed),
 }
 
 
