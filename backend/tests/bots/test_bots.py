@@ -4,6 +4,7 @@ import pytest
 
 from backend.bots.base import Bot, Decision
 from backend.bots.monte_carlo_bot import MonteCarloBot
+from backend.bots.personality import PersonalityBot
 from backend.bots.random_bot import RandomBot
 from backend.bots.registry import create_bot
 from backend.bots.rule_bot import RuleBot
@@ -14,7 +15,7 @@ from backend.engine.observation import PlayerObservation
 from backend.engine.state import GameState
 from backend.tests.helpers import play, start
 
-_ALWAYS_LEGAL = (RandomBot, RuleBot, MonteCarloBot)
+_ALWAYS_LEGAL = (RandomBot, RuleBot, MonteCarloBot, PersonalityBot)
 
 
 @pytest.mark.parametrize(

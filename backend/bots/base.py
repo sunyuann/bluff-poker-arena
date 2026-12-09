@@ -35,6 +35,11 @@ class Bot(ABC):
 
     def __init__(self, name: str) -> None:
         self.name = name
+        self.seat: int | None = None
+
+    def bind_seat(self, seat: int) -> None:
+        """Tell the bot which seat it occupies. The match runner calls this once."""
+        self.seat = seat
 
     @abstractmethod
     def decide(self, observation: PlayerObservation) -> Decision:

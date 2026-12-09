@@ -80,6 +80,8 @@ class Match:
         self.bots = list(bots)
         self.config = config or MatchConfig()
         self.listeners = list(listeners)
+        for seat, bot in enumerate(self.bots):
+            bot.bind_seat(seat)
         self.table = Table(
             [bot.name for bot in self.bots],
             [self.config.starting_stack] * len(self.bots),
