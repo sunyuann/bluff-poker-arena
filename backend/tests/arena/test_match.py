@@ -203,3 +203,33 @@ def test_cli_rejects_bad_arguments() -> None:
         main(["--bots", "rule"])
     with pytest.raises(SystemExit):
         main(["--blinds", "fifty"])
+
+
+def _fox_insights(kind: str) -> list[DecisionInsight]:
+    from backend.bots.registry import create_bot
+
+    events: list[Event] = []
+    Match(
+        [create_bot(kind, "Fox", seed=1), RuleBot("Eagle")],
+        MatchConfig(seed=8, starting_stack=400),
+        listeners=[events.append],
+    ).run(40)
+    return [e for e in events if isinstance(e, DecisionInsight) and e.seat == 0]
+
+
+def test_fox_publishes_what_it_has_learned_about_the_opponent() -> None:
+    reads = [e for e in _fox_insights("professor") if e.read_fold is not None]
+    assert reads, "after 40 hands Fox should have a read to show"
+    for e in reads:
+        assert e.read_who == "Eagle"
+        assert 0 <= (e.read_fold or 0) <= 1
+        assert 0 <= (e.read_aggr or 0) <= 1
+        assert 0 < (e.read_confidence or 0) <= 1
+    # Blueprint decisions also carry the mix from before the read bent it.
+    bent = [e for e in reads if e.tag == "cfr"]
+    assert bent
+    assert all(sum(p for _, p in e.base_mix) == pytest.approx(1.0, abs=1e-3) for e in bent)
+
+
+def test_static_fox_publishes_no_reads() -> None:
+    assert all(e.read_fold is None for e in _fox_insights("professor_static"))

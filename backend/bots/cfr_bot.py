@@ -23,10 +23,13 @@ from __future__ import annotations
 
 import random
 from collections.abc import Hashable
+from dataclasses import dataclass
 from pathlib import Path
 
 from backend.bots.base import Bot, Decision, Insight
+from backend.bots.exploit import exploit
 from backend.bots.monte_carlo_bot import MonteCarloBot
+from backend.bots.opponent_model import BASE_AGGR, BASE_FOLD, OpponentModel, Profile
 from backend.bots.range_equity import range_equity
 from backend.cfr.abstraction import (
     ALL_IN,
@@ -45,7 +48,7 @@ from backend.engine.actions import ActionType
 from backend.engine.cards import format_cards
 from backend.engine.events import BlindPosted, Event, HandStarted, PlayerActed, StreetDealt
 from backend.engine.observation import PlayerObservation, Street
-from backend.engine.ranges import COMBOS, NUM_COMBOS, RangeTracker, combo_index
+from backend.engine.ranges import COMBOS, NUM_COMBOS, ActionStyle, RangeTracker, combo_index
 
 _STREET_NAME = {
     Street.PREFLOP: "preflop",
@@ -111,6 +114,25 @@ def heat_row(labels: tuple[str, ...], probs: list[float]) -> tuple[float, float,
     return (round(fold / total, 4), round(passive / total, 4), round(aggr / total, 4))
 
 
+READ_SHOWN_AT = 0.5  # confidence needed before a read is mentioned in the reasoning
+RAISE_SHIFT = 0.25  # raise-equity change per unit of fold-rate difference
+
+
+@dataclass(frozen=True, slots=True)
+class _Read:
+    profile: Profile
+    note: str
+    raise_shift: float
+    who: str
+    fold: float
+    aggr: float
+    trust: float
+
+
+def _clamp(x: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, x))
+
+
 class CFRBot(Bot):
     def __init__(
         self,
@@ -121,6 +143,7 @@ class CFRBot(Bot):
         seed: int | None = None,
         fallback: MonteCarloBot | None = None,
         resolve_river: bool = True,
+        adaptive: bool = True,
     ) -> None:
         super().__init__(name)
         if store is None and strategy_path is None:
@@ -129,7 +152,9 @@ class CFRBot(Bot):
         self._rng = random.Random(seed)
         self._fallback = fallback or MonteCarloBot(f"{name}-fallback", iterations=1_000, seed=seed)
         self.resolve_river = resolve_river
-        self._tracker = RangeTracker()
+        self.adaptive = adaptive
+        self._model = OpponentModel()
+        self._tracker = RangeTracker(self._style_of if adaptive else None)
         self._street_histories: list[tuple[str, ...]] = []
         self._history: list[str] = []
         self._street = "preflop"
@@ -179,6 +204,9 @@ class CFRBot(Bot):
 
         opponents = len(ranges)
         raise_equity = min(0.78, MULTIWAY_RAISE_EQUITY + 0.05 * (opponents - 1))
+        read = self._read(obs)
+        if read is not None:
+            raise_equity = min(0.85, max(0.40, raise_equity + read.raise_shift))
         core = MonteCarloBot(f"{self.name}-ranges", raise_equity=raise_equity)
         decision = core._decide_from_equity(obs, estimate)
         base = decision.insight
@@ -189,12 +217,17 @@ class CFRBot(Bot):
             raise_threshold=raise_equity,
             tag="ranges",
             mix=base.mix if base is not None else (),
+            read_who=read.who if read else "",
+            read_fold=round(read.fold, 4) if read else None,
+            read_aggr=round(read.aggr, 4) if read else None,
+            read_confidence=round(read.trust, 3) if read else None,
         )
         return Decision(
             decision.action,
             decision.amount,
             reasoning=(
-                f"[{why}, vs {opponents} inferred range{'s' if opponents > 1 else ''}] "
+                f"[{why}, vs {opponents} inferred range{'s' if opponents > 1 else ''}"
+                f"{read.note if read else ''}] "
                 f"{decision.reasoning}"
             ),
             table_talk=None,
@@ -243,11 +276,25 @@ class CFRBot(Bot):
         probs = _purified(node.actions, node.average_strategy(), actions)
         if probs is None:
             return self._decide_by_ranges(obs, "off-blueprint")
+        base_mix = tuple((str(a), round(p, 4)) for a, p in zip(actions, probs, strict=True))
+        read = self._read(obs)
+        if read is not None:
+            buckets = PREFLOP_BUCKETS if not obs.board else POSTFLOP_BUCKETS
+            probs = exploit(
+                actions,
+                probs,
+                read.profile,
+                street=obs.street,
+                strength=(bucket + 0.5) / buckets,
+                stack=me.stack,
+                pot_after_call=obs.pot + to_call,
+            )
         mix = tuple((str(a), round(p, 4)) for a, p in zip(actions, probs, strict=True))
         choice = actions[_sample_index(probs, self._rng)]
         hand = format_cards(obs.hole_cards)
         board = f" on [{format_cards(obs.board)}]" if obs.board else ""
-        prefix = f"{hand}{board}: CFR[{choice}]"
+        tag = read.note if read and read.profile.confidence >= READ_SHOWN_AT else ""
+        prefix = f"{hand}{board}: CFR[{choice}]{tag}"
         chosen_p = next((p for a, p in mix if a == choice), max((p for _, p in mix), default=0.0))
         heat = self._blueprint_heat(obs, actions)
         insight = Insight(
@@ -260,6 +307,11 @@ class CFRBot(Bot):
             heat_bucket=bucket,
             heat_kind="blueprint-postflop" if obs.board else "blueprint-preflop",
             visits=round(float(sum(node.strategy_sum)), 2),
+            read_who=read.who if read else "",
+            read_fold=round(read.fold, 4) if read else None,
+            read_aggr=round(read.aggr, 4) if read else None,
+            read_confidence=round(read.trust, 3) if read else None,
+            base_mix=base_mix if read else (),
         )
 
         if choice == FOLD:
@@ -282,6 +334,56 @@ class CFRBot(Bot):
             raise_to,
             reasoning=f"{prefix} -> {legal.raise_type} to {raise_to}",
             insight=insight,
+        )
+
+    # --------------------------------------------------------- opponent reads
+
+    def _read(self, obs: PlayerObservation) -> _Read | None:
+        """What we have learned about the opponents still in this hand.
+
+        With several opponents the reads are averaged. ``None`` when adaptation
+        is off or there is no evidence yet, so callers behave exactly as before.
+        """
+        if not self.adaptive or not obs.opponents_in_hand:
+            return None
+        profiles = [self._model.profile(o.seat) for o in obs.opponents_in_hand]
+        trust = min(p.confidence for p in profiles)
+        if trust <= 0:
+            return None
+        street = obs.street
+        fold = sum(p.fold_to_aggression(street) for p in profiles) / len(profiles)
+        aggr = sum(p.aggression(street) for p in profiles) / len(profiles)
+        lead = max(profiles, key=lambda p: p.confidence)
+        names = {o.seat: o.name for o in obs.opponents_in_hand}
+        who = names[obs.opponents_in_hand[0].seat] if len(names) == 1 else "the table"
+        note = f" (reads {who}: folds {fold:.0%} to bets, bets {aggr:.0%})"
+        # A folder is robbed by raising more often (lower bar); a caller needs more.
+        shift = (
+            -RAISE_SHIFT * trust * (fold - BASE_FOLD["pre" if street is Street.PREFLOP else "post"])
+        )
+        return _Read(
+            profile=lead,
+            note=note,
+            raise_shift=shift,
+            who=who,
+            fold=fold,
+            aggr=aggr,
+            trust=trust,
+        )
+
+    def _style_of(self, seat: int, street: Street) -> ActionStyle | None:
+        """How this seat's actions differ from the population model (for ranges)."""
+        profile = self._model.profile(seat)
+        trust = profile.confidence
+        if trust <= 0:
+            return None
+        key = "pre" if street is Street.PREFLOP else "post"
+        aggr, fold = profile.aggression(street), profile.fold_to_aggression(street)
+        scale = _clamp(aggr / BASE_AGGR[key], 0.5, 3.0)
+        return ActionStyle(
+            bluff_scale=1.0 + trust * (scale - 1.0),
+            bet_shift=trust * _clamp(-0.5 * (aggr - BASE_AGGR[key]), -0.2, 0.12),
+            call_shift=trust * _clamp(0.5 * (fold - BASE_FOLD[key]), -0.15, 0.2),
         )
 
     def _blueprint_heat(
@@ -420,7 +522,10 @@ class CFRBot(Bot):
 
     def observe(self, event: Event) -> None:
         self._fallback.observe(event)
+        # Tracker first, then the opponent model: each action is read using what
+        # we knew *before* it, so a bet never vouches for itself.
         self._tracker.observe(event)
+        self._model.observe(event)
         match event:
             case HandStarted(button=button, dealt_in=dealt, stacks=stacks):
                 self._street_histories = []

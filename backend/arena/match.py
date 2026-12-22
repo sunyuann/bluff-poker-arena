@@ -203,6 +203,11 @@ class Match:
                         solve_iters=insight.solve_iters,
                         solve_ms=insight.solve_ms,
                         exploit_pct=insight.exploit_pct,
+                        read_who=insight.read_who,
+                        read_fold=insight.read_fold,
+                        read_aggr=insight.read_aggr,
+                        read_confidence=insight.read_confidence,
+                        base_mix=insight.base_mix,
                     )
                 ]
             )

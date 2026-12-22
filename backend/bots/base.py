@@ -36,6 +36,14 @@ class Insight:
     solve_iters: int | None = None
     solve_ms: float | None = None
     exploit_pct: float | None = None
+    # Fox's read on the opponent(s): who, how often they fold to a bet and
+    # bet themselves, how much evidence backs it, and the blueprint's mix
+    # *before* that read bent it.
+    read_who: str = ""
+    read_fold: float | None = None
+    read_aggr: float | None = None
+    read_confidence: float | None = None
+    base_mix: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

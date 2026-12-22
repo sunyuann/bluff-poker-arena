@@ -26,7 +26,8 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -205,6 +206,20 @@ def _sig(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-x))
 
 
+@dataclass(frozen=True, slots=True)
+class ActionStyle:
+    """How one player's actions differ from the population model.
+
+    Learned opponent tendencies plug in here: someone who bets constantly has
+    more bluffs and weaker bets (``bluff_scale`` > 1, ``bet_shift`` < 0); someone
+    who folds a lot needs a stronger hand to continue (``call_shift`` > 0).
+    """
+
+    bluff_scale: float = 1.0
+    bet_shift: float = 0.0  # added to the strength needed to bet or raise
+    call_shift: float = 0.0  # added to the strength needed to call
+
+
 def action_likelihood(
     strength: float,
     kind: str,
@@ -212,6 +227,7 @@ def action_likelihood(
     to_call: int,
     pot_before: int,
     size: float,
+    style: ActionStyle | None = None,
 ) -> float:
     """P(action | hand strength) under the population model.
 
@@ -219,17 +235,20 @@ def action_likelihood(
     ``size`` is the wager as a fraction of the pot it was made into.
     """
     tau = 0.09
-    bluff = 0.10 * _sig((0.25 - strength) / 0.07)
+    bluff_scale = style.bluff_scale if style else 1.0
+    bet_shift = style.bet_shift if style else 0.0
+    call_shift = style.call_shift if style else 0.0
+    bluff = min(0.5, 0.10 * bluff_scale) * _sig((0.25 - strength) / 0.07)
     # Non-aggressive actions integrate over bet sizes; use a typical 2/3 pot.
     size = size if kind == "aggr" else 0.66
     if to_call <= 0:
-        t_bet = 0.50 + 0.10 * min(size, 1.5)
+        t_bet = 0.50 + 0.10 * min(size, 1.5) + bet_shift
         p_aggr = min(0.97, 0.9 * _sig((strength - t_bet) / tau) + bluff)
         return p_aggr if kind == "aggr" else 1.0 - p_aggr
 
     pot_odds = to_call / max(pot_before + to_call, 1)
-    t_call = min(0.85, 0.10 + 1.10 * pot_odds)
-    t_raise = max(t_call + 0.22, 0.70) + 0.06 * min(size, 1.5)
+    t_call = min(0.85, 0.10 + 1.10 * pot_odds + call_shift)
+    t_raise = max(t_call + 0.22, 0.70 + bet_shift) + 0.06 * min(size, 1.5)
     p_aggr = min(0.97, 0.9 * _sig((strength - t_raise) / tau) + bluff)
     p_fold = (1.0 - p_aggr) * _sig((t_call - strength) / tau)
     if kind == "aggr":
@@ -255,7 +274,10 @@ _FLOOR = 0.01  # never let a single action fully rule out a hand
 class RangeTracker:
     """Fold public events into per-seat posterior ranges."""
 
-    def __init__(self) -> None:
+    def __init__(self, style_of: Callable[[int, Street], ActionStyle | None] | None = None) -> None:
+        # Optional: per-seat style (from learned opponent tendencies), asked for
+        # *before* each action is folded in so the action never explains itself.
+        self._style_of = style_of
         self.board: tuple[Card, ...] = ()
         self.street = Street.PREFLOP
         self.weights: dict[int, list[float]] = {}
@@ -336,12 +358,15 @@ class RangeTracker:
         kind = classify(event.action)
         size = event.added / max(pot_before + to_call, 1) if kind == "aggr" else 0.0
         strengths = board_strengths(tuple(int(c) for c in self.board))
+        style = self._style_of(seat, self.street) if self._style_of else None
         w = self.weights[seat]
         for i, s in enumerate(strengths):
             if w[i] == 0.0 or s < 0:
                 w[i] = 0.0
                 continue
-            like = action_likelihood(s, kind, to_call=to_call, pot_before=pot_before, size=size)
+            like = action_likelihood(
+                s, kind, to_call=to_call, pot_before=pot_before, size=size, style=style
+            )
             w[i] *= max(like, _FLOOR)
         self._normalise(w)
         return [self._update(seat, event.action.value)]

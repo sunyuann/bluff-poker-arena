@@ -170,6 +170,12 @@ class DecisionInsight(Event):
     solve_iters: int | None = None
     solve_ms: float | None = None
     exploit_pct: float | None = None
+    # Learned read on the opponent(s) and the pre-adjustment mix.
+    read_who: str = ""
+    read_fold: float | None = None
+    read_aggr: float | None = None
+    read_confidence: float | None = None
+    base_mix: tuple[tuple[str, float], ...] = ()
 
     def visible_to(self, seat: int | None) -> bool:
         return seat is None or seat == self.seat

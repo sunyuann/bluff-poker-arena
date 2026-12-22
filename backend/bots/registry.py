@@ -18,18 +18,18 @@ _DEFAULT_STRATEGY = (
 )
 
 
-def _make_professor(name: str, seed: int) -> Bot:
+def _make_professor(name: str, seed: int, *, adaptive: bool = True) -> Bot:
     from backend.bots.cfr_bot import CFRBot
     from backend.cfr.holdem_abs import AbstractHoldEm, HoldEmConfig
     from backend.cfr.mccfr import ExternalSamplingMCCFR
 
     if _DEFAULT_STRATEGY.exists():
-        return CFRBot(name, strategy_path=_DEFAULT_STRATEGY, seed=seed)
+        return CFRBot(name, strategy_path=_DEFAULT_STRATEGY, seed=seed, adaptive=adaptive)
     # Tiny on-the-fly training so the CLI works before a full training run.
     store = ExternalSamplingMCCFR(
         AbstractHoldEm(HoldEmConfig(starting_stack=10), seed=seed), seed=seed
     ).train(200)
-    return CFRBot(name, store=store, seed=seed)
+    return CFRBot(name, store=store, seed=seed, adaptive=adaptive)
 
 
 BOT_TYPES: dict[str, BotFactory] = {
@@ -42,10 +42,15 @@ BOT_TYPES: dict[str, BotFactory] = {
     "professor": _make_professor,
 }
 
+# Variants for experiments (A/B tests). Not offered in the UI or the arena.
+VARIANT_TYPES: dict[str, BotFactory] = {
+    "professor_static": lambda name, seed: _make_professor(name, seed, adaptive=False),
+}
+
 
 def create_bot(kind: str, name: str, seed: int = 0) -> Bot:
     try:
-        factory = BOT_TYPES[kind]
+        factory = BOT_TYPES[kind] if kind in BOT_TYPES else VARIANT_TYPES[kind]
     except KeyError:
         known = ", ".join(sorted(BOT_TYPES))
         raise ValueError(f"unknown bot type {kind!r} (known: {known})") from None

@@ -12,8 +12,8 @@
   "seed": 1,
   "stack": 10000,
   "big_blind": 100,
-  "created_at": 1797907585.2838967,
-  "seconds": 276.2,
+  "created_at": 1797916519.7828038,
+  "seconds": 350.5,
   "matchups": [
     {
       "a": "random",
@@ -24,7 +24,7 @@
       "wins": 148,
       "ties": 72,
       "losses": 30,
-      "seconds": 0.26
+      "seconds": 0.44
     },
     {
       "a": "random",
@@ -35,7 +35,7 @@
       "wins": 113,
       "ties": 16,
       "losses": 121,
-      "seconds": 27.89
+      "seconds": 33.97
     },
     {
       "a": "random",
@@ -46,7 +46,7 @@
       "wins": 52,
       "ties": 15,
       "losses": 183,
-      "seconds": 16.21
+      "seconds": 26.91
     },
     {
       "a": "random",
@@ -57,7 +57,7 @@
       "wins": 98,
       "ties": 20,
       "losses": 132,
-      "seconds": 21.01
+      "seconds": 35.89
     },
     {
       "a": "random",
@@ -68,18 +68,18 @@
       "wins": 66,
       "ties": 19,
       "losses": 165,
-      "seconds": 18.8
+      "seconds": 26.18
     },
     {
       "a": "random",
       "b": "professor",
       "deals": 250,
-      "bb_per_100": -435.01,
-      "ci95": 309.1,
-      "wins": 118,
-      "ties": 32,
-      "losses": 100,
-      "seconds": 123.08
+      "bb_per_100": -612.11,
+      "ci95": 290.6,
+      "wins": 121,
+      "ties": 23,
+      "losses": 106,
+      "seconds": 152.61
     },
     {
       "a": "rule",
@@ -90,7 +90,7 @@
       "wins": 96,
       "ties": 9,
       "losses": 145,
-      "seconds": 20.06
+      "seconds": 28.86
     },
     {
       "a": "rule",
@@ -101,7 +101,7 @@
       "wins": 46,
       "ties": 1,
       "losses": 203,
-      "seconds": 11.31
+      "seconds": 15.77
     },
     {
       "a": "rule",
@@ -112,7 +112,7 @@
       "wins": 101,
       "ties": 4,
       "losses": 145,
-      "seconds": 17.01
+      "seconds": 22.42
     },
     {
       "a": "rule",
@@ -123,18 +123,18 @@
       "wins": 68,
       "ties": 2,
       "losses": 180,
-      "seconds": 14.05
+      "seconds": 19.82
     },
     {
       "a": "rule",
       "b": "professor",
       "deals": 250,
-      "bb_per_100": 30.32,
-      "ci95": 87.47,
-      "wins": 28,
-      "ties": 75,
-      "losses": 147,
-      "seconds": 71.84
+      "bb_per_100": -25.83,
+      "ci95": 47.94,
+      "wins": 26,
+      "ties": 76,
+      "losses": 148,
+      "seconds": 97.82
     },
     {
       "a": "montecarlo",
@@ -145,7 +145,7 @@
       "wins": 104,
       "ties": 93,
       "losses": 53,
-      "seconds": 93.17
+      "seconds": 124.16
     },
     {
       "a": "montecarlo",
@@ -156,7 +156,7 @@
       "wins": 91,
       "ties": 78,
       "losses": 81,
-      "seconds": 93.26
+      "seconds": 123.11
     },
     {
       "a": "montecarlo",
@@ -167,18 +167,18 @@
       "wins": 108,
       "ties": 91,
       "losses": 51,
-      "seconds": 94.35
+      "seconds": 114.02
     },
     {
       "a": "montecarlo",
       "b": "professor",
       "deals": 250,
-      "bb_per_100": -295.96,
-      "ci95": 224.31,
-      "wins": 103,
-      "ties": 15,
-      "losses": 132,
-      "seconds": 245.6
+      "bb_per_100": -325.83,
+      "ci95": 244.42,
+      "wins": 93,
+      "ties": 19,
+      "losses": 138,
+      "seconds": 300.4
     },
     {
       "a": "vince",
@@ -189,7 +189,7 @@
       "wins": 22,
       "ties": 176,
       "losses": 52,
-      "seconds": 89.86
+      "seconds": 105.75
     },
     {
       "a": "vince",
@@ -200,18 +200,18 @@
       "wins": 4,
       "ties": 242,
       "losses": 4,
-      "seconds": 84.85
+      "seconds": 105.9
     },
     {
       "a": "vince",
       "b": "professor",
       "deals": 250,
-      "bb_per_100": -381.51,
-      "ci95": 317.85,
-      "wins": 157,
-      "ties": 5,
-      "losses": 88,
-      "seconds": 180.83
+      "bb_per_100": -731.08,
+      "ci95": 380.75,
+      "wins": 131,
+      "ties": 13,
+      "losses": 106,
+      "seconds": 230.68
     },
     {
       "a": "margaret",
@@ -222,66 +222,66 @@
       "wins": 52,
       "ties": 173,
       "losses": 25,
-      "seconds": 81.59
+      "seconds": 109.72
     },
     {
       "a": "margaret",
       "b": "professor",
       "deals": 250,
-      "bb_per_100": -112.05,
-      "ci95": 197.59,
-      "wins": 121,
-      "ties": 15,
-      "losses": 114,
-      "seconds": 242.65
+      "bb_per_100": -210.25,
+      "ci95": 209.97,
+      "wins": 112,
+      "ties": 12,
+      "losses": 126,
+      "seconds": 304.32
     },
     {
       "a": "kai",
       "b": "professor",
       "deals": 250,
-      "bb_per_100": -479.88,
-      "ci95": 276.89,
-      "wins": 133,
-      "ties": 7,
-      "losses": 110,
-      "seconds": 182.81
+      "bb_per_100": -536.7,
+      "ci95": 306.21,
+      "wins": 132,
+      "ties": 11,
+      "losses": 107,
+      "seconds": 226.82
     }
   ],
   "ratings": {
     "random": {
-      "elo": 1318.0,
-      "lo": 1288.7,
-      "hi": 1343.8
+      "elo": 1310.1,
+      "lo": 1283.2,
+      "hi": 1335.0
     },
     "rule": {
-      "elo": 1608.6,
-      "lo": 1565.8,
-      "hi": 1662.6
+      "elo": 1599.0,
+      "lo": 1554.5,
+      "hi": 1656.7
     },
     "montecarlo": {
-      "elo": 1602.5,
-      "lo": 1575.7,
-      "hi": 1627.3
+      "elo": 1600.9,
+      "lo": 1572.9,
+      "hi": 1622.3
     },
     "vince": {
-      "elo": 1453.4,
-      "lo": 1427.5,
-      "hi": 1484.5
+      "elo": 1449.0,
+      "lo": 1424.9,
+      "hi": 1472.4
     },
     "margaret": {
-      "elo": 1533.0,
-      "lo": 1500.3,
-      "hi": 1566.5
+      "elo": 1527.8,
+      "lo": 1497.5,
+      "hi": 1557.8
     },
     "kai": {
-      "elo": 1433.0,
-      "lo": 1398.8,
-      "hi": 1457.5
+      "elo": 1435.2,
+      "lo": 1404.2,
+      "hi": 1459.8
     },
     "professor": {
-      "elo": 1551.6,
-      "lo": 1522.1,
-      "hi": 1583.1
+      "elo": 1577.9,
+      "lo": 1550.5,
+      "hi": 1607.0
     }
   },
   "worst_matchup": {
@@ -291,13 +291,13 @@
       "vs": "vince"
     },
     "rule": {
-      "bb_per_100": 30.32,
-      "ci95": 87.47,
+      "bb_per_100": -25.83,
+      "ci95": 47.94,
       "vs": "professor"
     },
     "montecarlo": {
-      "bb_per_100": -295.96,
-      "ci95": 224.31,
+      "bb_per_100": -325.83,
+      "ci95": 244.42,
       "vs": "professor"
     },
     "vince": {
@@ -316,8 +316,8 @@
       "vs": "montecarlo"
     },
     "professor": {
-      "bb_per_100": -30.32,
-      "ci95": 87.47,
+      "bb_per_100": 25.83,
+      "ci95": 47.94,
       "vs": "rule"
     }
   }
