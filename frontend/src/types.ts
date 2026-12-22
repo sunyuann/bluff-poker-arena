@@ -228,6 +228,13 @@ export interface DecisionInsightView {
   solve_iters: number | null
   solve_ms: number | null
   exploit_pct: number | null
+  /** Learned read on the opponent(s); empty/null until Fox has seen some play. */
+  read_who: string
+  read_fold: number | null
+  read_aggr: number | null
+  read_confidence: number | null
+  /** The blueprint's mix before the read bent it. */
+  base_mix: [string, number][]
 }
 
 export interface PreflopBuckets {

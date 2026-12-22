@@ -236,6 +236,14 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         solve_iters: event.solve_iters == null ? null : Number(event.solve_iters),
         solve_ms: event.solve_ms == null ? null : Number(event.solve_ms),
         exploit_pct: event.exploit_pct == null ? null : Number(event.exploit_pct),
+        read_who: String(event.read_who ?? ''),
+        read_fold: event.read_fold == null ? null : Number(event.read_fold),
+        read_aggr: event.read_aggr == null ? null : Number(event.read_aggr),
+        read_confidence:
+          event.read_confidence == null ? null : Number(event.read_confidence),
+        base_mix: ((event.base_mix as [string, number][] | undefined) ?? []).map(
+          (pair) => [String(pair[0]), Number(pair[1])] as [string, number],
+        ),
       }
       return {
         ...state,

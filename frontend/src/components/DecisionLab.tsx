@@ -51,8 +51,76 @@ function SolveStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <div className="truncate font-mono text-xs text-cream tabular-nums">{value}</div>
-      <div className="truncate text-[8px] uppercase tracking-wide text-muted">{label}</div>
+      <div className="truncate text-[10px] uppercase tracking-wide text-muted">{label}</div>
     </div>
+  )
+}
+
+/** One plain-English line about what a read means for Fox's play. */
+function readTakeaway(fold: number, aggr: number): string {
+  if (fold >= 0.6) return 'Folds a lot, so Fox bluffs more'
+  if (fold <= 0.25) return 'Rarely folds, so Fox bluffs less and bets for value'
+  if (aggr >= 0.6) return 'Bets constantly, so Fox folds less to them'
+  if (aggr <= 0.2) return 'Rarely bets, so Fox respects it when they do'
+  return 'Plays about like a typical player'
+}
+
+function OpponentRead({ insight }: { insight: DecisionInsightView }) {
+  if (insight.read_fold == null || insight.read_aggr == null) return null
+  const trust = insight.read_confidence ?? 0
+  const who = profileForName(insight.read_who)
+  const known = insight.read_who === 'the table' ? 'the table' : who.display
+  return (
+    <div className="space-y-1.5 rounded-lg border border-felt/40 bg-felt/10 px-2.5 py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-felt-bright">
+          Fox's read on {known}
+        </div>
+        <div
+          className="shrink-0 font-mono text-[10px] text-muted"
+          title="How much play Fox has seen. Low means it is still guessing."
+        >
+          {trust >= 1 ? 'sure' : `learning ${Math.round(trust * 100)}%`}
+        </div>
+      </div>
+      <Gauge label="Folds to a bet" value={insight.read_fold} tone="felt" />
+      <Gauge label="Bets / raises" value={insight.read_aggr} tone="brass" />
+      <p className="text-[10px] leading-snug text-muted">
+        {trust < 0.3
+          ? 'Not enough hands yet, so Fox is still mostly playing its standard strategy.'
+          : readTakeaway(insight.read_fold, insight.read_aggr)}
+      </p>
+    </div>
+  )
+}
+
+/** How far the read moved one action's weight, in whole percentage points. */
+function shiftFor(insight: DecisionInsightView, label: string, p: number): number | null {
+  if (insight.base_mix.length === 0) return null
+  const base = insight.base_mix.find(([l]) => l === label)?.[1] ?? 0
+  const delta = Math.round((p - base) * 100)
+  return delta === 0 ? null : delta
+}
+
+function ShiftTag({
+  insight,
+  label,
+  p,
+}: {
+  insight: DecisionInsightView
+  label: string
+  p: number
+}) {
+  const shift = shiftFor(insight, label, p)
+  if (shift == null) return null
+  return (
+    <span
+      className={`block text-[10px] ${shift > 0 ? 'text-felt-bright' : 'text-danger'}`}
+      title="Change from Fox's standard strategy because of its read"
+    >
+      {shift > 0 ? '+' : ''}
+      {shift}
+    </span>
   )
 }
 
@@ -145,7 +213,7 @@ export function DecisionLab({
           {edge != null && (
             <div className="text-[11px] text-muted">
               Edge{' '}
-              <span className={edge >= 0 ? 'text-felt' : 'text-danger'}>
+              <span className={edge >= 0 ? 'text-felt-bright' : 'text-danger'}>
                 {edge >= 0 ? '+' : ''}
                 {Math.round(edge * 100)}pp
               </span>
@@ -186,6 +254,7 @@ export function DecisionLab({
                 </div>
                 <span className="text-right font-mono tabular-nums text-muted">
                   {Math.round(p * 100)}%
+                  <ShiftTag insight={insight} label={label} p={p} />
                 </span>
               </div>
             ))}
@@ -215,6 +284,8 @@ export function DecisionLab({
           </p>
         </div>
       )}
+
+      <OpponentRead insight={insight} />
 
       <StrategyHeat insight={insight} />
 
