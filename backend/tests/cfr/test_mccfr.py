@@ -8,9 +8,15 @@ import pytest
 
 from backend.arena.match import Match, MatchConfig
 from backend.bots.base import Bot
-from backend.bots.cfr_bot import CFRBot
+from backend.bots.cfr_bot import CFRBot, _purified
 from backend.bots.rule_bot import RuleBot
-from backend.cfr.abstraction import ALL_IN, CHECK_CALL, HALF_POT, abstract_to_raise_to
+from backend.cfr.abstraction import (
+    ALL_IN,
+    CHECK_CALL,
+    FOLD,
+    HALF_POT,
+    abstract_to_raise_to,
+)
 from backend.cfr.holdem_abs import AbstractHoldEm, HoldEmConfig
 from backend.cfr.mccfr import ExternalSamplingMCCFR
 from backend.cfr.trainer import InfoSetStats, StrategyStore
@@ -94,6 +100,56 @@ def test_cfr_bot_maps_strategy_onto_engine_actions() -> None:
     )
     assert decision.amount == expected
     assert "CFR" in decision.reasoning
+
+
+def test_cfr_bot_thinks_instead_of_guessing_in_untrained_spots() -> None:
+    """An unseen (or barely trained) info set must not be played from a uniform shrug."""
+    store: StrategyStore[str] = StrategyStore()
+    bot = CFRBot("Prof", store=store, seed=1)
+    bot.bind_seat(0)
+    obs = observe_first_decision(["7c 2d", "As Ad"])  # junk hand to act first
+
+    decision = bot.decide(obs)
+    assert "off-blueprint" in decision.reasoning
+    assert store.nodes == {}  # looking something up must not invent a strategy
+
+    # Barely trained (visit mass far below the trust threshold) is treated the same way.
+    info = bot._info_set(obs)
+    store.nodes[info] = InfoSetStats(
+        actions=(CHECK_CALL, ALL_IN), regret=[0.0, 0.0], strategy_sum=[0.5, 0.5]
+    )
+    assert "off-blueprint" in bot.decide(obs).reasoning
+
+
+def test_cfr_bot_never_plays_actions_the_blueprint_barely_uses() -> None:
+    """A 3% action is training noise; purification removes it instead of sampling it."""
+    store: StrategyStore[str] = StrategyStore()
+    bot = CFRBot("Prof", store=store, seed=7)
+    bot.bind_seat(0)
+    obs = observe_first_decision(["As Ad", "7c 2d"])
+    info = bot._info_set(obs)
+    store.nodes[info] = InfoSetStats(
+        actions=(FOLD, CHECK_CALL, ALL_IN),
+        regret=[0.0, 0.0, 0.0],
+        strategy_sum=[300.0, 670.0, 30.0],
+    )
+    for _ in range(300):
+        decision = bot.decide(obs)
+        assert decision.action is not ActionType.RAISE
+        assert "CFR" in decision.reasoning
+
+
+def test_purified_renormalises_and_keeps_flat_strategies() -> None:
+    legal = (FOLD, CHECK_CALL, HALF_POT)
+    assert _purified((FOLD, CHECK_CALL, HALF_POT), [0.03, 0.57, 0.40], legal) == pytest.approx(
+        [0.0, 0.57 / 0.97, 0.40 / 0.97]
+    )
+    # Many near-equal actions: nothing is "noise", so nothing is dropped.
+    flat = [1 / 13] * 13
+    many = tuple(f"a{i}" for i in range(13))
+    assert _purified(many, flat, many) == pytest.approx(flat)
+    # Stored actions that aren't legal now are ignored; no overlap means no answer.
+    assert _purified((FOLD, ALL_IN), [0.5, 0.5], (CHECK_CALL, HALF_POT)) is None
 
 
 def _history_after(*raises: int) -> list[str]:

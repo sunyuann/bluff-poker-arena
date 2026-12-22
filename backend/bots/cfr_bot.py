@@ -22,6 +22,7 @@ Almost never speaks — that is the character.
 from __future__ import annotations
 
 import random
+from collections.abc import Hashable
 from pathlib import Path
 
 from backend.bots.base import Bot, Decision, Insight
@@ -38,7 +39,6 @@ from backend.cfr.abstraction import (
     hand_bucket,
     map_real_bet_to_abstract,
 )
-from backend.cfr.mccfr import play_action
 from backend.cfr.river_solver import RiverSolution, RiverSpot, solve_river
 from backend.cfr.trainer import StrategyStore
 from backend.engine.actions import ActionType
@@ -58,6 +58,41 @@ RIVER_BUCKETS = 16
 RIVER_ITERATIONS = 300
 MULTIWAY_SAMPLES = 700
 MULTIWAY_RAISE_EQUITY = 0.58
+# Below this much training mass an info set is treated as "never trained".
+MIN_BLUEPRINT_VISITS = 20.0
+# Actions the blueprint plays less often than this are noise from limited
+# training, not strategy. Dropping them ("purification") stops stray jams.
+PURIFY_BELOW = 0.08
+
+
+def _purified(
+    stored_actions: tuple[Hashable, ...], stored_probs: list[float], legal: tuple[str, ...]
+) -> list[float] | None:
+    """Blueprint probabilities for the legal actions, minus the noisy tail.
+
+    Returns ``None`` if the stored strategy shares no action with ``legal``.
+    """
+    index = {a: i for i, a in enumerate(stored_actions)}
+    probs = [stored_probs[index[a]] if a in index else 0.0 for a in legal]
+    mass = sum(probs)
+    if mass <= 0:
+        return None
+    probs = [p / mass for p in probs]
+    kept = [p if p >= PURIFY_BELOW else 0.0 for p in probs]
+    if sum(kept) <= 0:  # perfectly flat strategy over many actions: keep as is
+        return probs
+    total = sum(kept)
+    return [p / total for p in kept]
+
+
+def _sample_index(probs: list[float], rng: random.Random) -> int:
+    roll = rng.random()
+    acc = 0.0
+    for i, p in enumerate(probs):
+        acc += p
+        if roll < acc:
+            return i
+    return max(range(len(probs)), key=probs.__getitem__)
 
 
 def heat_row(labels: tuple[str, ...], probs: list[float]) -> tuple[float, float, float]:
@@ -110,7 +145,7 @@ class CFRBot(Bot):
         if self.seat is None:
             self.bind_seat(observation.seat)
         if len(observation.opponents_in_hand) != 1:
-            return self._decide_multiway(observation)
+            return self._decide_by_ranges(observation, "multiway")
         if self.resolve_river and observation.street is Street.RIVER:
             resolved = self._decide_river(observation)
             if resolved is not None:
@@ -119,17 +154,18 @@ class CFRBot(Bot):
 
     # ------------------------------------------------------------- multiway
 
-    def _decide_multiway(self, obs: PlayerObservation) -> Decision:
-        """3+ players: equity against each opponent's inferred range, not random hands.
+    def _decide_by_ranges(self, obs: PlayerObservation, why: str) -> Decision:
+        """Equity against each opponent's inferred range, not random hands.
 
-        The blueprint only knows heads-up play, so with more players Fox asks a
-        different question: given what every opponent's actions say about their
-        cards (the Bayesian ranges), how often do I win? It then needs a
-        stronger hand to raise the more opponents there are.
+        Used when the blueprint has nothing reliable to say: with 3+ players
+        (it only knows heads-up play) or in a heads-up spot it never trained on.
+        Fox asks a different question: given what every opponent's actions say
+        about their cards (the Bayesian ranges), how often do I win? It then
+        needs a stronger hand to raise the more opponents there are.
         """
         ranges = [self._tracker.range_of(o.seat) for o in obs.opponents_in_hand]
         if any(r is None for r in ranges):
-            return self._decide_fallback(obs)
+            return self._decide_fallback(obs, why)
         try:
             estimate = range_equity(
                 obs.hole_cards,
@@ -139,7 +175,7 @@ class CFRBot(Bot):
                 seed=self._rng.randrange(1 << 30),
             )
         except ValueError:
-            return self._decide_fallback(obs)
+            return self._decide_fallback(obs, why)
 
         opponents = len(ranges)
         raise_equity = min(0.78, MULTIWAY_RAISE_EQUITY + 0.05 * (opponents - 1))
@@ -157,12 +193,15 @@ class CFRBot(Bot):
         return Decision(
             decision.action,
             decision.amount,
-            reasoning=(f"[multiway, vs {opponents} inferred ranges] {decision.reasoning}"),
+            reasoning=(
+                f"[{why}, vs {opponents} inferred range{'s' if opponents > 1 else ''}] "
+                f"{decision.reasoning}"
+            ),
             table_talk=None,
             insight=insight,
         )
 
-    def _decide_fallback(self, obs: PlayerObservation) -> Decision:
+    def _decide_fallback(self, obs: PlayerObservation, why: str = "multiway") -> Decision:
         """Last resort when no range is available: equity against random hands."""
         decision = self._fallback.decide(obs)
         insight = decision.insight
@@ -178,7 +217,7 @@ class CFRBot(Bot):
         return Decision(
             decision.action,
             decision.amount,
-            reasoning=f"[multiway fallback] {decision.reasoning}",
+            reasoning=f"[{why} fallback] {decision.reasoning}",
             table_talk=None,
             insight=insight,
         )
@@ -195,13 +234,17 @@ class CFRBot(Bot):
         )
         bucket = hand_bucket(obs.hole_cards, obs.board)
         info = self._info_set(obs, bucket)
-        node = self.store.get(info, actions)
-        probs = node.average_strategy()
-        mix = tuple(
-            (str(action), round(float(prob), 4))
-            for action, prob in zip(node.actions, probs, strict=True)
-        )
-        choice = play_action(self.store, info, actions, self._rng)
+        node = self.store.nodes.get(info)
+        # A spot the blueprint never trained on (e.g. the opponent 4-bets, which
+        # the training game does not allow) has no strategy to follow. Guessing
+        # at random there makes Fox jam junk, so think it through instead.
+        if node is None or sum(node.strategy_sum) < MIN_BLUEPRINT_VISITS:
+            return self._decide_by_ranges(obs, "off-blueprint")
+        probs = _purified(node.actions, node.average_strategy(), actions)
+        if probs is None:
+            return self._decide_by_ranges(obs, "off-blueprint")
+        mix = tuple((str(a), round(p, 4)) for a, p in zip(actions, probs, strict=True))
+        choice = actions[_sample_index(probs, self._rng)]
         hand = format_cards(obs.hole_cards)
         board = f" on [{format_cards(obs.board)}]" if obs.board else ""
         prefix = f"{hand}{board}: CFR[{choice}]"

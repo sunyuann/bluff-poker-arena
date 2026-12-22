@@ -102,7 +102,7 @@ uv run python -m backend.scripts.train_cfr --stack 200 --workers 11 --round-iter
 uv run python -m backend.scripts.run_benchmark --deals 250 --workers 11
 ```
 
-Honest status: Fox beats random but still trails the heuristic bots (rule, Monte Carlo, Margaret) in the Arena. Retraining at 100bb with 4x the iterations did not move its rank, so the limit is likely the coarse hand bucketing, not training time. `backend/cfr/strategies/professor_10bb.json` is the earlier 10bb blueprint, kept for comparison.
+Status: Fox is 3rd in the Arena (Elo ~1550), ahead of Margaret, Vince and Kai, level with the rule bot, and beats Monte Carlo head-to-head. Most of that came from one fix rather than more training: when a spot is outside the training game (for example a 4-bet, which the abstract game doesn't allow) Fox used to pick an action at random and often jammed junk. Now it works out an answer from its equity against the opponent's inferred range. It also ignores blueprint actions played under 8% of the time, which are noise from limited training. Retraining at 100bb with 4x the iterations on its own did not move the rank. `backend/cfr/strategies/professor_10bb.json` is the earlier 10bb blueprint, kept for comparison.
 
 ## Tests
 
