@@ -131,7 +131,10 @@ export function Leaderboard({ rows }: { rows: LeaderboardEntry[] }) {
                 </td>
                 <td className={`${num} ${row.bb100 >= 0 ? 'text-brass-bright' : 'text-danger'}`}>
                   {row.bb100 >= 0 ? '+' : ''}
-                  {row.bb100.toFixed(1)}
+                  {row.bb100.toLocaleString(undefined, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  })}
                 </td>
                 <td className={`${sm} ${num} text-muted`}>{row.vpip.toFixed(0)}%</td>
                 <td className={`${sm} ${num} text-muted`}>{row.pfr.toFixed(0)}%</td>

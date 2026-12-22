@@ -163,18 +163,20 @@ export function Seat({
               {state.button === seat ? (
                 <span
                   key={`d-${state.handNumber}-${seat}`}
-                  className="animate-dealer inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-cream text-[8px] font-bold text-ink shadow"
+                  className="animate-dealer inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-cream text-[9px] font-bold text-ink shadow"
                 >
                   D
                 </span>
               ) : null}
               <span className="truncate text-cream">{profile.display}</span>
-              {isHero ? <span className="text-brass">you</span> : null}
+              {isHero && profile.display.toLowerCase() !== 'you' ? (
+                <span className="text-brass">you</span>
+              ) : null}
             </div>
             <div
-              className={`flex items-center gap-1.5 ${compact ? 'text-[8px]' : 'text-[9px]'} uppercase tracking-[0.1em]`}
+              className={`flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em]`}
             >
-              <span className="text-brass/90">{profile.trait}</span>
+              <span className="text-brass-bright">{profile.trait}</span>
               {state.liveEquities[seat] != null &&
               !folded &&
               (revealAll || humanSeat === seat) ? (
@@ -192,7 +194,7 @@ export function Seat({
               {formatChips(stack)}
             </div>
             <div
-              className={`capitalize ${compact ? 'text-[9px]' : 'text-[10px]'} ${
+              className={`capitalize ${compact ? 'text-[10px]' : 'text-[11px]'} ${
                 lastAction ? 'font-semibold text-cream' : 'text-muted'
               }`}
             >
@@ -228,7 +230,7 @@ export function Seat({
             <button
               type="button"
               onClick={() => setDossier(true)}
-              className="mt-2 text-[10px] uppercase tracking-[0.12em] text-brass transition hover:text-brass-bright"
+              className="-mb-1 mt-1 inline-flex min-h-9 items-center text-[11px] uppercase tracking-[0.12em] text-brass transition hover:text-brass-bright"
             >
               Full dossier
             </button>

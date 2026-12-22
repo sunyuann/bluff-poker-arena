@@ -198,7 +198,10 @@ export function PokerTable({
                 />
               ))}
               {state.board.length === 0 && (
-                <div className="font-display text-[10px] tracking-[0.22em] text-cream/25 uppercase sm:text-sm">
+                <div
+                  aria-hidden
+                  className="font-display text-[10px] tracking-[0.22em] text-cream/25 uppercase sm:text-sm"
+                >
                   {empty ? 'empty table' : state.handNumber ? state.street : 'waiting'}
                 </div>
               )}

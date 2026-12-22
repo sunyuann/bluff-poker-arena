@@ -7,9 +7,9 @@ const SUIT_GLYPH: Record<string, string> = {
 
 const SUIT_COLOR: Record<string, string> = {
   s: 'text-ink',
-  h: 'text-chip-red',
-  d: 'text-chip-blue',
-  c: 'text-chip-green',
+  h: 'text-[#a62d2d]',
+  d: 'text-[#27508a]',
+  c: 'text-[#1d6444]',
 }
 
 function parseCard(code: string): { rank: string; suit: string } {
@@ -32,9 +32,9 @@ export function PlayingCard({
   board?: boolean
 }) {
   const size = board
-    ? 'h-[2.55rem] w-[1.8rem] text-[9px] sm:h-[3.15rem] sm:w-[2.25rem] sm:text-[10px]'
+    ? 'h-[2.55rem] w-[1.8rem] text-[10px] sm:h-[3.15rem] sm:w-[2.25rem] sm:text-[10px]'
     : small
-      ? 'h-[2.85rem] w-[2rem] text-[9px] sm:h-[3.4rem] sm:w-[2.4rem] sm:text-[10px]'
+      ? 'h-[2.85rem] w-[2rem] text-[10px] sm:h-[3.4rem] sm:w-[2.4rem] sm:text-[10px]'
       : 'h-[4.75rem] w-[3.35rem] sm:h-[5.35rem] sm:w-[3.75rem] text-xs sm:text-sm'
   const motion = board ? 'animate-board-flip' : 'animate-deal'
   const shell = 'card-shell'
@@ -64,7 +64,7 @@ export function PlayingCard({
     >
       <div className={`absolute left-1 top-0.5 font-semibold leading-tight ${color}`}>
         <div>{rank}</div>
-        <div className="-mt-0.5 text-[0.95em]">{glyph}</div>
+        <div className="-mt-0.5 text-[1em]">{glyph}</div>
       </div>
       <div className={`absolute inset-0 flex items-center justify-center text-2xl ${color}`}>
         {glyph}
@@ -73,7 +73,7 @@ export function PlayingCard({
         className={`absolute bottom-0.5 right-1 rotate-180 font-semibold leading-tight ${color}`}
       >
         <div>{rank}</div>
-        <div className="-mt-0.5 text-[0.95em]">{glyph}</div>
+        <div className="-mt-0.5 text-[1em]">{glyph}</div>
       </div>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/35 via-transparent to-black/[0.04]" />
     </div>

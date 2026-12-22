@@ -30,7 +30,7 @@ export function Layout() {
         }`}
       >
         <div
-          className={`mx-auto flex items-center justify-between gap-4 px-3 sm:px-5 ${
+          className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 sm:px-5 ${
             watch ? 'max-w-none py-2' : 'max-w-6xl px-4 py-3 sm:px-6'
           }`}
         >
@@ -42,14 +42,17 @@ export function Layout() {
           >
             Bluff
           </NavLink>
-          <nav className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1">
+          <nav
+            aria-label="Main"
+            className="order-last grid w-full grid-cols-4 gap-1 sm:order-none sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end"
+          >
             {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `rounded-md px-2 py-1 text-[12px] transition sm:px-2.5 sm:py-1.5 sm:text-sm ${
+                  `rounded-md px-2 py-2.5 text-center text-xs transition sm:px-2.5 sm:py-1.5 sm:text-sm ${
                     isActive
                       ? 'bg-felt/35 text-cream'
                       : 'text-muted hover:bg-ink-soft/80 hover:text-cream'
@@ -59,8 +62,8 @@ export function Layout() {
                 {link.label}
               </NavLink>
             ))}
-            <SoundToggle />
           </nav>
+          <SoundToggle />
         </div>
       </header>
 
@@ -75,7 +78,7 @@ export function Layout() {
       </main>
 
       {!watch && (
-        <footer className="border-t border-ink-line/30 py-5 text-center text-xs text-muted/70">
+        <footer className="border-t border-ink-line/30 py-5 text-center text-xs text-muted">
           Bluff · NLHE bot arena · no LLMs
         </footer>
       )}

@@ -46,8 +46,8 @@ export function RangeGrid({
               style={{ backgroundColor: `rgba(224,195,122,${alpha.toFixed(3)})` }}
             />
             <span
-              className={`relative font-mono text-[6.5px] leading-none sm:text-[7px] ${
-                alpha > 0.55 ? 'text-ink' : 'text-muted/70'
+              className={`relative font-mono text-[8px] leading-none sm:text-[9px] ${
+                alpha > 0.52 ? 'text-ink' : 'text-cream'
               } ${isHit ? 'font-bold' : ''}`}
             >
               {label}

@@ -8,7 +8,13 @@ import type { BenchmarkMatchup, BenchmarkReport, BenchmarkStatus } from '../type
 function Face({ kind, size = 22 }: { kind: string; size?: number }) {
   const p = profileForId(kind)
   return (
-    <CharacterFace mood="calm" accent={p.accent} animal={p.animal} initial={p.display} size={size} />
+    <CharacterFace
+      mood="calm"
+      accent={p.accent}
+      animal={p.animal}
+      initial={p.display}
+      size={size}
+    />
   )
 }
 
@@ -31,7 +37,10 @@ function EloChart({ report }: { report: BenchmarkReport }) {
             <div className="absolute inset-y-0.5 w-px bg-ink-line" style={{ left: base }} />
             <div
               className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-brass/45"
-              style={{ left: pos(r.lo), width: `calc(${pos(r.hi)} - ${pos(r.lo)})` }}
+              style={{
+                left: pos(r.lo),
+                width: `calc(${pos(r.hi)} - ${pos(r.lo)})`,
+              }}
               title={`95% interval ${r.lo.toFixed(0)}–${r.hi.toFixed(0)}`}
             />
             <div
@@ -95,7 +104,7 @@ function Matrix({ report }: { report: BenchmarkReport }) {
               {order.map((col) => {
                 if (row === col) {
                   return (
-                    <td key={col} className="rounded bg-ink-soft/60 py-2 text-muted/40">
+                    <td key={col} className="rounded bg-ink-soft/60 py-2 text-muted">
                       —
                     </td>
                   )
@@ -121,7 +130,7 @@ function Matrix({ report }: { report: BenchmarkReport }) {
                       {c.bb >= 0 ? '+' : ''}
                       {Math.round(c.bb)}
                     </div>
-                    <div className="text-[9px] text-cream/60">±{Math.round(c.ci)}</div>
+                    <div className="text-[10px] text-cream">±{Math.round(c.ci)}</div>
                   </td>
                 )
               })}
@@ -145,7 +154,11 @@ export function ArenaPage() {
     let alive = true
     const load = () =>
       api.benchmark().then(
-        (next) => alive && setStatus(next),
+        (next) => {
+          if (!alive) return
+          setStatus(next)
+          setErr(null)
+        },
         (e) => alive && setErr(e instanceof Error ? e.message : 'Could not load benchmark'),
       )
     void load()
@@ -203,7 +216,9 @@ export function ArenaPage() {
         <div className="h-1.5 overflow-hidden rounded-full bg-ink-soft">
           <div
             className="h-full rounded-full bg-brass transition-[width] duration-700"
-            style={{ width: `${((status?.done ?? 0) / Math.max(status?.total ?? 1, 1)) * 100}%` }}
+            style={{
+              width: `${((status?.done ?? 0) / Math.max(status?.total ?? 1, 1)) * 100}%`,
+            }}
           />
         </div>
       )}
@@ -223,8 +238,8 @@ export function ArenaPage() {
               <EloChart report={report} />
               <p className="mt-3 text-[11px] leading-relaxed text-muted">
                 Bradley–Terry fit on chip flow (big blinds won vs. lost) with a bootstrap over
-                deals. +100 Elo ≈ winning 64% of the chips that change hands.{' '}
-                {report.deals} deals × 2 seatings per pairing · {report.seconds.toFixed(0)}s of play.
+                deals. +100 Elo ≈ winning 64% of the chips that change hands. {report.deals} deals ×
+                2 seatings per pairing · {report.seconds.toFixed(0)}s of play.
               </p>
             </Panel>
 
@@ -232,8 +247,8 @@ export function ArenaPage() {
               <div className="mb-3">
                 <h2 className="font-display text-lg text-cream">Worst matchup</h2>
                 <p className="text-[11px] text-muted">
-                  The most each bot loses per 100 hands to the best counter-player in the pool —
-                  an empirical lower bound on how exploitable it is.
+                  The most each bot loses per 100 hands to the best counter-player in the pool — an
+                  empirical lower bound on how exploitable it is.
                 </p>
               </div>
               <div className="space-y-2">
@@ -248,7 +263,7 @@ export function ArenaPage() {
                     </span>
                     <span
                       className={`font-mono tabular-nums ${
-                        w.bb_per_100 < 0 ? 'text-danger' : 'text-felt'
+                        w.bb_per_100 < 0 ? 'text-danger' : 'text-felt-bright'
                       }`}
                     >
                       {w.bb_per_100 >= 0 ? '+' : ''}
@@ -256,7 +271,7 @@ export function ArenaPage() {
                       <span className="text-[10px] text-muted"> ±{Math.round(w.ci95)}</span>
                     </span>
                     {w.bb_per_100 >= 0 && (
-                      <span className="rounded-full border border-felt/50 px-1.5 text-[9px] uppercase tracking-[0.12em] text-felt">
+                      <span className="rounded-full border border-felt/60 px-1.5 text-[10px] uppercase tracking-[0.12em] text-felt-bright">
                         unbeaten
                       </span>
                     )}

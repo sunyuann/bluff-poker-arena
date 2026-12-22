@@ -50,10 +50,18 @@ export function CfrPage() {
       <ErrorText>{err}</ErrorText>
 
       {!show && !err && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-80 animate-pulse rounded-2xl bg-ink-soft/40" />
-          ))}
+        <div role="status" className="space-y-3">
+          <p className="text-sm text-muted">
+            Loading Fox’s strategy and solving a river live. The first visit can take a few seconds.
+          </p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="h-80 animate-pulse rounded-2xl border border-ink-line/60 bg-ink-soft"
+              />
+            ))}
+          </div>
         </div>
       )}
 
@@ -160,7 +168,7 @@ export function CfrPage() {
 function RiverStrategy({ actions, strategy }: { actions: string[]; strategy: number[][] }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-[9px] uppercase tracking-wide text-muted/70">▲ strongest</div>
+      <div className="text-[10px] uppercase tracking-wide text-muted">▲ strongest</div>
       <div className="space-y-[3px]">
         {strategy
           .map((row, b) => ({ row, b }))
@@ -180,7 +188,7 @@ function RiverStrategy({ actions, strategy }: { actions: string[]; strategy: num
             </div>
           ))}
       </div>
-      <div className="text-[9px] uppercase tracking-wide text-muted/70">▼ weakest</div>
+      <div className="text-[10px] uppercase tracking-wide text-muted">▼ weakest</div>
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 pt-1 text-[10px] text-muted">
         {actions.map((a) => (
           <span key={a} className="flex items-center gap-1">

@@ -11,12 +11,17 @@ export function ReplayPage() {
   const [replay, setReplay] = useState<HandReplay | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = () => {
     void api
       .hands({ limit: 40 })
-      .then(setHands)
+      .then((rows) => {
+        setHands(rows)
+        setErr(null)
+      })
       .catch((e: Error) => setErr(e.message))
-  }, [])
+  }
+
+  useEffect(load, [])
 
   const open = async (id: number) => {
     setErr(null)
@@ -46,23 +51,16 @@ export function ReplayPage() {
             felt, with the Decision Lab and ranges rebuilt as it plays.
           </p>
         </div>
-        <Button
-          variant="ghost"
-          className="text-xs"
-          onClick={() =>
-            void api
-              .hands({ limit: 40 })
-              .then(setHands)
-              .catch((e: Error) => setErr(e.message))
-          }
-        >
+        <Button variant="ghost" className="text-xs" onClick={load}>
           Refresh
         </Button>
       </div>
       <ErrorText>{err}</ErrorText>
       <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-ink-line/45 bg-ink/40">
         {hands.length === 0 ? (
-          <p className="p-4 text-sm text-muted">No hands yet. Run a live table first.</p>
+          err ? null : (
+            <p className="p-4 text-sm text-muted">No hands yet. Run a live table first.</p>
+          )
         ) : (
           <ul className="divide-y divide-ink-line/40">
             {hands.map((h) => (
@@ -145,7 +143,7 @@ function HandRow({ hand, onOpen }: { hand: HandSummary; onOpen: () => void }) {
               <>
                 <span className="text-brass-bright">{profiles[winner]?.display}</span> won{' '}
                 <span className="font-mono text-cream">{won.toLocaleString()}</span>
-                <span className="text-muted/70"> ({(won / bb).toFixed(won % bb ? 1 : 0)} bb)</span>
+                <span className="text-muted"> ({(won / bb).toFixed(won % bb ? 1 : 0)} bb)</span>
               </>
             ) : (
               'split pot'
@@ -154,7 +152,7 @@ function HandRow({ hand, onOpen }: { hand: HandSummary; onOpen: () => void }) {
         </div>
         <div className="text-right">
           <div className="text-[11px] text-muted">{timeAgo(hand.created_at)}</div>
-          <div className="font-mono text-[10px] text-muted/60">{hand.table_id}</div>
+          <div className="font-mono text-[10px] text-muted">{hand.table_id}</div>
         </div>
       </button>
     </li>

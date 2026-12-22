@@ -140,22 +140,16 @@ const FALLBACK: CharacterProfile = {
   quotes: [],
 }
 
-function withSeatLabel(profile: CharacterProfile, name: string): CharacterProfile {
-  const suffix = name.match(/-(\d+)$/)
-  if (!suffix) return profile
-  return { ...profile, display: `${profile.display}-${suffix[1]}` }
-}
-
 export function profileForName(name: string): CharacterProfile {
   const lower = name.toLowerCase()
   for (const key of Object.keys(CHARACTERS)) {
     if (lower === key || lower.startsWith(`${key}-`) || lower.startsWith(key)) {
-      return withSeatLabel(CHARACTERS[key]!, name)
+      return CHARACTERS[key]!
     }
   }
   for (const [alias, id] of Object.entries(ALIASES)) {
     if (lower === alias || lower.startsWith(`${alias}-`) || lower.startsWith(alias)) {
-      return withSeatLabel(CHARACTERS[id]!, name)
+      return CHARACTERS[id]!
     }
   }
   if (lower.includes('you') || lower === 'hero' || lower.startsWith('dog')) {

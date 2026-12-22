@@ -91,7 +91,7 @@ export function CharacterFace({
         />
       </svg>
       {badge ? (
-        <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[8px] font-bold text-cream ring-1 ring-cream/20">
+        <span aria-hidden className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[9px] font-bold text-cream ring-1 ring-cream/20">
           {initial.slice(0, 1).toUpperCase()}
         </span>
       ) : null}

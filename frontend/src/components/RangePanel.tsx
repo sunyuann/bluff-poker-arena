@@ -151,7 +151,7 @@ export function RangePanel({
             ) : null}
           </div>
         )}
-        <p className="text-[10px] leading-snug text-muted/80">
+        <p className="text-[11px] leading-snug text-muted">
           Bayes’ rule on public actions only: each bet, call or fold reweights all 1,326 hands by
           how likely that action is for each. Brighter = more likely.
         </p>

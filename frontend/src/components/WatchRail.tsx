@@ -56,13 +56,17 @@ export function WatchRail({
 
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-line/45 bg-ink/45 shadow-[0_16px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm [scrollbar-width:thin]">
-      <div className="flex shrink-0 border-b border-ink-line/40 p-1">
+      <div role="tablist" aria-label="Table panels" className="flex shrink-0 border-b border-ink-line/40 p-1">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
+            role="tab"
+            id={`rail-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="rail-panel"
             onClick={() => setPicked(t.id)}
-            className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
+            className={`flex-1 rounded-lg px-2 py-2 text-xs font-semibold transition max-lg:min-h-11 ${
               tab === t.id ? 'bg-felt/40 text-cream' : 'text-muted hover:text-cream'
             }`}
           >
@@ -85,7 +89,7 @@ export function WatchRail({
                   toAct
                     ? 'border-brass bg-ink/90'
                     : state.toAct != null
-                      ? 'border-ink-line/40 bg-ink/40 opacity-55'
+                      ? 'border-ink-line/40 bg-ink/40 opacity-75'
                       : 'border-ink-line/50 bg-ink/50'
                 }`}
               >
@@ -96,7 +100,7 @@ export function WatchRail({
                   initial={profile.display}
                   size={18}
                 />
-                <span className="max-w-[3.4rem] truncate text-[9px] text-cream">
+                <span className="max-w-[3.6rem] truncate text-[10px] text-cream">
                   {profile.display}
                 </span>
               </div>
@@ -105,7 +109,13 @@ export function WatchRail({
         </div>
       )}
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3">
+      <div
+        ref={scroller}
+        role="tabpanel"
+        id="rail-panel"
+        aria-labelledby={`rail-tab-${tab}`}
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3"
+      >
         {tab === 'lab' && (
           <div className="min-w-0 space-y-3">
             <DecisionLab state={state} insight={state.insight} />

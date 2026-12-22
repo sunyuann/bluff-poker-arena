@@ -74,7 +74,7 @@ export function CastPage() {
                     <div className="font-mono text-sm tabular-nums text-cream">
                       {Math.round(rating.elo)}
                     </div>
-                    <div className="text-[9px] uppercase tracking-[0.14em] text-muted">
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-muted">
                       Elo · #{rank + 1}
                     </div>
                   </Link>

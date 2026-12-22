@@ -46,7 +46,7 @@ const FEATURES = [
 export function Lobby() {
   return (
     <div className="space-y-14 pb-8 sm:space-y-24">
-      <section className="relative flex flex-col justify-center overflow-hidden py-12 sm:min-h-[calc(100vh-8rem)] sm:py-0">
+      <section className="relative flex flex-col justify-center overflow-hidden py-12 sm:min-h-[min(34rem,calc(100vh-8rem))] sm:py-0">
         <div
           aria-hidden
           className="animate-felt pointer-events-none absolute left-1/2 top-[38%] h-[min(70vw,28rem)] w-[min(110vw,42rem)] -translate-x-1/2 -translate-y-1/2 rounded-[999px] felt-texture opacity-60 blur-[0.5px]"
@@ -67,26 +67,26 @@ export function Lobby() {
           <h1 className="max-w-lg text-lg leading-snug text-cream/90 sm:text-xl">
             An animal cast on a live felt — Bull charges, Owl waits, Fox mixes.
           </h1>
-          <p className="max-w-md text-sm leading-relaxed text-muted sm:text-[15px]">
+          <p className="max-w-md text-sm leading-relaxed text-cream/80 sm:text-[15px]">
             Each mascot plays a style you can remember. Watch them reason, trash-talk, or sit down
             yourself.
           </p>
-          <div className="flex flex-wrap gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-3 pt-1 sm:flex sm:flex-wrap">
             <Link
               to="/live"
-              className="rounded-lg bg-brass px-5 py-2.5 text-sm font-semibold text-ink shadow-[0_1px_0_rgba(255,255,255,0.12)_inset] transition hover:bg-brass-bright"
+              className="rounded-lg bg-brass px-5 py-2.5 text-center text-sm max-sm:col-span-2 max-sm:py-3 font-semibold text-ink shadow-[0_1px_0_rgba(255,255,255,0.12)_inset] transition hover:bg-brass-bright"
             >
               Watch a live table
             </Link>
             <Link
               to="/cast"
-              className="rounded-lg border border-brass/45 px-5 py-2.5 text-sm font-semibold text-cream transition hover:border-brass hover:bg-ink-soft"
+              className="rounded-lg border border-brass/45 px-5 py-2.5 text-center text-sm max-sm:py-3 font-semibold text-cream transition hover:border-brass hover:bg-ink-soft"
             >
               Meet the cast
             </Link>
             <Link
               to="/sit"
-              className="rounded-lg border border-brass/45 px-5 py-2.5 text-sm font-semibold text-cream transition hover:border-brass hover:bg-ink-soft"
+              className="rounded-lg border border-brass/45 px-5 py-2.5 text-center text-sm max-sm:py-3 font-semibold text-cream transition hover:border-brass hover:bg-ink-soft"
             >
               Sit and play
             </Link>

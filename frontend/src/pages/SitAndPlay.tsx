@@ -182,12 +182,17 @@ export function SitAndPlay() {
             />
           </div>
           {table?.human_seat != null && (
-            <div className="shrink-0">
+            <div
+              className={`shrink-0 ${
+                state.awaiting ? 'sticky bottom-2 z-40 lg:static' : ''
+              }`}
+            >
               <ActionBar
                 awaiting={state.awaiting}
                 onAct={onAct}
                 busy={actBusy}
                 myBet={state.streetBets[table.human_seat] ?? 0}
+                cards={state.holeCards[table.human_seat] ?? []}
               />
             </div>
           )}
@@ -207,7 +212,7 @@ export function SitAndPlay() {
       </div>
 
       {setupOpen && (
-        <div className="absolute inset-0 z-40 flex items-end justify-center bg-ink/55 p-3 backdrop-blur-[2px] sm:items-center">
+        <div className="absolute inset-0 z-40 flex items-end justify-center bg-ink/55 max-sm:fixed max-sm:z-[70] p-3 backdrop-blur-[2px] sm:items-center">
           <div className="max-h-[min(70vh,36rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-ink-line/50 bg-ink/95 p-4 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-[11px] uppercase tracking-[0.16em] text-muted">Sit down</p>
@@ -231,7 +236,7 @@ export function SitAndPlay() {
             </label>
             <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">Opponents</p>
             <BotPicker bots={bots} selected={selected} onToggle={toggleBot} />
-            <div className="mt-3">
+            <div className="sticky bottom-0 -mx-4 -mb-4 mt-3 border-t border-ink-line/40 bg-ink px-4 py-3">
               <Button
                 className="w-full"
                 disabled={busy || selected.length < 1}

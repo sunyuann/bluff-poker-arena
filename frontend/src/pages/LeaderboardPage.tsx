@@ -12,7 +12,10 @@ export function LeaderboardPage() {
   const load = () => {
     void api
       .leaderboard()
-      .then(setRows)
+      .then((r) => {
+        setRows(r)
+        setErr(null)
+      })
       .catch((e: Error) => setErr(e.message))
   }
 
@@ -42,9 +45,11 @@ export function LeaderboardPage() {
         }
       />
       <ErrorText>{err}</ErrorText>
-      <Panel>
-        <Leaderboard rows={rows} />
-      </Panel>
+      {err && rows.length === 0 ? null : (
+        <Panel>
+          <Leaderboard rows={rows} />
+        </Panel>
+      )}
     </div>
   )
 }

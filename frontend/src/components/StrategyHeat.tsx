@@ -29,8 +29,21 @@ function usePreflopBuckets(enabled: boolean): PreflopBuckets | null {
   return data
 }
 
-function mixColor(row: number[] | undefined): string {
-  if (!row || row.reduce((a, b) => a + b, 0) <= 0) return 'rgba(36,48,73,0.9)'
+const EMPTY: [number, number, number] = [30, 41, 62]
+
+/** Dark or light label, whichever reads better on this cell colour. */
+function labelColor([r, g, b]: [number, number, number]): string {
+  const lin = (v: number) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  // Pure black / white: the only pair that keeps every mid-tone cell above 4.5:1.
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000' : '#fff'
+}
+
+function mixRgb(row: number[] | undefined): [number, number, number] {
+  if (!row || row.reduce((a, b) => a + b, 0) <= 0) return EMPTY
   let r = 0
   let g = 0
   let b = 0
@@ -40,7 +53,7 @@ function mixColor(row: number[] | undefined): string {
     g += p * c[1]
     b += p * c[2]
   })
-  return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`
+  return [Math.round(r), Math.round(g), Math.round(b)]
 }
 
 export function HeatLegend() {
@@ -86,6 +99,7 @@ export function PreflopHeatGrid({
         const b = buckets.classes[label]
         const row = b == null ? undefined : heat[b]
         const mine = b != null && b === bucket
+        const rgb = mixRgb(row)
         return (
           <div
             key={label}
@@ -95,12 +109,13 @@ export function PreflopHeatGrid({
                 : ''
             }`}
             className={`flex items-center justify-center ${mine ? 'z-10 ring-1 ring-cream' : ''}`}
-            style={{ backgroundColor: mixColor(row), aspectRatio: '1 / 1' }}
+            style={{ backgroundColor: `rgb(${rgb.join(',')})`, aspectRatio: '1 / 1' }}
           >
             <span
-              className={`font-mono leading-none text-ink/80 ${
-                large ? 'text-[8px] sm:text-[10px]' : 'text-[6px] sm:text-[6.5px]'
+              className={`font-mono leading-none ${
+                large ? 'text-[10px] sm:text-[11px]' : 'text-[8px] sm:text-[9px]'
               }`}
+              style={{ color: labelColor(rgb) }}
             >
               {label}
             </span>
@@ -121,7 +136,7 @@ export function BucketHeatBars({
 }) {
   return (
     <div className="space-y-1">
-      <div className="text-[9px] uppercase tracking-wide text-muted/70">▲ strongest</div>
+      <div className="text-[10px] uppercase tracking-wide text-muted">▲ strongest</div>
       <div className="space-y-0.5">
         {heat
           .map((row, b) => ({ row, b }))
@@ -132,9 +147,9 @@ export function BucketHeatBars({
             return (
               <div
                 key={b}
-                className={`flex h-2.5 items-center gap-1 ${mine ? 'text-cream' : 'text-muted/60'}`}
+                className={`flex h-2.5 items-center gap-1 ${mine ? 'text-cream' : 'text-muted'}`}
               >
-                <span className="w-2 text-[8px]">{mine ? '▶' : ''}</span>
+                <span className="w-2 text-[9px]">{mine ? '▶' : ''}</span>
                 <div
                   className={`flex h-full min-w-0 flex-1 overflow-hidden rounded-sm bg-ink-soft ${
                     mine ? 'ring-1 ring-cream' : ''
@@ -155,7 +170,7 @@ export function BucketHeatBars({
             )
           })}
       </div>
-      <div className="text-[9px] uppercase tracking-wide text-muted/70">▼ weakest</div>
+      <div className="text-[10px] uppercase tracking-wide text-muted">▼ weakest</div>
     </div>
   )
 }

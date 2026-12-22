@@ -46,7 +46,7 @@ export function OddsRing({
         <span className="font-mono text-[11px] font-bold text-cream">
           {equity == null ? '—' : `${Math.round(eq * 100)}`}
         </span>
-        <span className="text-[7px] uppercase tracking-wider text-muted">eq</span>
+        <span className="text-[9px] uppercase tracking-wider text-muted">eq</span>
       </div>
     </div>
   )

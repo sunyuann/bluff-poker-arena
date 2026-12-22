@@ -30,14 +30,34 @@ export class ApiError extends Error {
   }
 }
 
+/** Turn whatever the server sent back into a sentence a person can act on. */
+function friendly(status: number, text: string): string {
+  try {
+    const detail = (JSON.parse(text) as { detail?: unknown }).detail
+    if (typeof detail === 'string' && detail) return detail
+  } catch {
+    /* not JSON: fall through */
+  }
+  if (status >= 500) return `The server hit a problem (error ${status}). Try again in a moment.`
+  return text || `Request failed (error ${status}).`
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    ...init,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API}${path}`, {
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      ...init,
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      "Can't reach the Bluff server. Check that the backend is running, then try again.",
+    )
+  }
   if (!res.ok) {
     const text = await res.text()
-    throw new ApiError(res.status, text || res.statusText)
+    throw new ApiError(res.status, friendly(res.status, text || res.statusText))
   }
   return res.json() as Promise<T>
 }
@@ -93,10 +113,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  start: (
-    tableId: string,
-    opts: { pause_s?: number; action_delay_s?: number } = {},
-  ) =>
+  start: (tableId: string, opts: { pause_s?: number; action_delay_s?: number } = {}) =>
     request<TableStatus>(`/tables/${tableId}/start`, {
       method: 'POST',
       body: JSON.stringify({
@@ -104,22 +121,16 @@ export const api = {
         action_delay_s: opts.action_delay_s ?? 1.35,
       }),
     }),
-  pace: (
-    tableId: string,
-    opts: { pause_s?: number; action_delay_s?: number },
-  ) =>
+  pace: (tableId: string, opts: { pause_s?: number; action_delay_s?: number }) =>
     request<TableStatus>(`/tables/${tableId}/pace`, {
       method: 'POST',
       body: JSON.stringify(opts),
     }),
-  stop: (tableId: string) =>
-    request<TableStatus>(`/tables/${tableId}/stop`, { method: 'POST' }),
-  pause: (tableId: string) =>
-    request<TableStatus>(`/tables/${tableId}/pause`, { method: 'POST' }),
+  stop: (tableId: string) => request<TableStatus>(`/tables/${tableId}/stop`, { method: 'POST' }),
+  pause: (tableId: string) => request<TableStatus>(`/tables/${tableId}/pause`, { method: 'POST' }),
   resume: (tableId: string) =>
     request<TableStatus>(`/tables/${tableId}/resume`, { method: 'POST' }),
-  step: (tableId: string) =>
-    request<TableStatus>(`/tables/${tableId}/step`, { method: 'POST' }),
+  step: (tableId: string) => request<TableStatus>(`/tables/${tableId}/step`, { method: 'POST' }),
   play: (tableId: string, hands: number) =>
     request<TableStatus>(`/tables/${tableId}/play`, {
       method: 'POST',

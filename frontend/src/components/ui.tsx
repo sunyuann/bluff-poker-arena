@@ -16,20 +16,16 @@ export function PageHeader({
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl space-y-1.5">
         <h1 className="font-display text-3xl tracking-tight text-cream sm:text-4xl">{title}</h1>
-        {subtitle ? <p className="text-sm leading-relaxed text-muted sm:text-[15px]">{subtitle}</p> : null}
+        {subtitle ? (
+          <p className="text-sm leading-relaxed text-muted sm:text-[15px]">{subtitle}</p>
+        ) : null}
       </div>
       {meta ? <div className="shrink-0">{meta}</div> : null}
     </div>
   )
 }
 
-export function Panel({
-  children,
-  className = '',
-}: {
-  children: ReactNode
-  className?: string
-}) {
+export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div className={`rounded-2xl border border-ink-line/50 bg-ink/35 p-4 sm:p-5 ${className}`}>
       {children}
@@ -37,13 +33,7 @@ export function Panel({
   )
 }
 
-export function StreamStatus({
-  connected,
-  detail,
-}: {
-  connected: boolean
-  detail?: string
-}) {
+export function StreamStatus({ connected, detail }: { connected: boolean; detail?: string }) {
   return (
     <div className="flex items-center gap-2 text-xs text-muted">
       <span
@@ -51,7 +41,7 @@ export function StreamStatus({
         aria-hidden
       />
       <span>{connected ? 'Live' : 'Idle'}</span>
-      {detail ? <span className="font-mono text-muted/80">· {detail}</span> : null}
+      {detail ? <span className="font-mono text-muted">· {detail}</span> : null}
     </div>
   )
 }
@@ -136,11 +126,14 @@ export function BotPicker({
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-cream/95">
+    <p
+      role="alert"
+      className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-cream/95"
+    >
       {children}
     </p>
   )
 }
 
 export const fieldClass =
-  'w-full rounded-lg border border-ink-line bg-ink px-3 py-2 text-sm text-cream outline-none transition placeholder:text-muted/60 focus:border-brass'
+  'w-full rounded-lg border border-ink-line bg-ink px-3 py-2 text-sm text-cream outline-none transition placeholder:text-muted/80 focus:border-brass'

@@ -11,7 +11,7 @@ export function SoundToggle() {
       aria-pressed={!muted}
       aria-label={muted ? 'Turn table sounds on' : 'Turn table sounds off'}
       title={muted ? 'Sounds off' : 'Sounds on'}
-      className={`ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition sm:h-8 sm:w-8 ${
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition sm:h-8 sm:w-8 ${
         muted
           ? 'border-ink-line/60 text-muted hover:text-cream'
           : 'border-brass/40 text-brass-bright hover:bg-ink-soft/80'

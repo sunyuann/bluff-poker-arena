@@ -8,13 +8,14 @@
   --color-ink-soft: #141c2e;
   --color-ink-line: #243049;
   --color-felt: #1b5e4b;
+  --color-felt-bright: #5cc49a;
   --color-felt-deep: #134536;
   --color-felt-rim: #0e3429;
   --color-brass: #c4a35a;
   --color-brass-bright: #e0c37a;
   --color-cream: #f3efe6;
   --color-muted: #9aa6bd;
-  --color-danger: #c45c5c;
+  --color-danger: #d46a6a;
   --color-chip-red: #b33a3a;
   --color-chip-blue: #2f5f9a;
   --color-chip-green: #2a7a55;
@@ -568,9 +569,10 @@
 }
 
 .seat-dim {
-  opacity: 0.42;
-  filter: saturate(0.7);
-  transform: scale(0.97);
+  /* Still readable: you need the stacks and bets while you decide. */
+  opacity: 0.78;
+  filter: saturate(0.85);
+  transform: scale(0.98);
   transition:
     opacity 0.35s ease,
     filter 0.35s ease,

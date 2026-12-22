@@ -185,14 +185,14 @@ export function LiveTable() {
               : undefined
           }
         />
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center gap-0.5 rounded-lg border border-ink-line/60 p-0.5">
+        <div className="flex w-full flex-wrap items-center gap-1.5 sm:ml-auto sm:w-auto">
+          <div className="flex flex-1 items-center gap-0.5 rounded-lg border border-ink-line/60 p-0.5 sm:flex-none">
             {(Object.keys(PACE) as Pace[]).map((key) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => void changePace(key)}
-                className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition max-lg:min-h-9 ${
                   pace === key && !paused
                     ? 'bg-felt/40 text-cream'
                     : 'text-muted hover:text-cream'
@@ -209,7 +209,7 @@ export function LiveTable() {
                   type="button"
                   disabled={busy || !table?.running}
                   onClick={() => void control(paused ? 'resume' : 'pause')}
-                  className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition max-lg:min-h-9 ${
                     paused ? 'bg-brass/25 text-cream' : 'text-muted hover:text-cream'
                   }`}
                   title="P"
@@ -220,18 +220,18 @@ export function LiveTable() {
                   type="button"
                   disabled={busy || !table?.running}
                   onClick={() => void control('step')}
-                  className="rounded-md px-2 py-1 text-[11px] font-semibold text-muted transition hover:text-cream"
+                  className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted transition hover:text-cream max-lg:min-h-9"
                   title="Space / → / N"
                 >
                   Next
                 </button>
               </div>
-              <Button variant="ghost" className="px-2.5 py-1.5 text-xs" disabled={busy} onClick={() => void stop()}>
+              <Button variant="ghost" className="px-2.5 py-1.5 text-xs max-lg:min-h-9 max-sm:flex-1" disabled={busy} onClick={() => void stop()}>
                 Stop
               </Button>
               <Button
                 variant="ghost"
-                className="px-2.5 py-1.5 text-xs"
+                className="px-2.5 py-1.5 text-xs max-lg:min-h-9 max-sm:flex-1"
                 onClick={() => setSetupOpen((v) => !v)}
               >
                 {setupOpen ? 'Hide setup' : 'Setup'}
@@ -239,8 +239,9 @@ export function LiveTable() {
             </>
           ) : (
             <Button
-              className="px-2.5 py-1.5 text-xs"
-              disabled={busy || pendingStart}
+              className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
+              disabled={busy || pendingStart || selected.length < 2}
+              title={selected.length < 2 ? 'Pick at least two animals in Setup' : undefined}
               onClick={() => {
                 setSetupOpen(true)
                 void launch()
@@ -275,7 +276,7 @@ export function LiveTable() {
       </div>
 
       {setupOpen && (
-        <div className="absolute inset-0 z-40 flex items-end justify-center bg-ink/55 p-3 backdrop-blur-[2px] sm:items-center">
+        <div className="absolute inset-0 z-40 flex items-end justify-center bg-ink/55 max-sm:fixed max-sm:z-[70] p-3 backdrop-blur-[2px] sm:items-center">
           <div className="max-h-[min(70vh,36rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-ink-line/50 bg-ink/95 p-4 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-[11px] uppercase tracking-[0.16em] text-muted">
@@ -292,7 +293,7 @@ export function LiveTable() {
               ) : null}
             </div>
             <BotPicker bots={bots} selected={selected} onToggle={toggleBot} />
-            <div className="mt-3">
+            <div className="sticky bottom-0 -mx-4 -mb-4 mt-3 border-t border-ink-line/40 bg-ink px-4 py-3">
               <Button
                 className="w-full"
                 disabled={busy || pendingStart || selected.length < 2}
