@@ -1,6 +1,7 @@
 import { profileForName } from '../characters'
 import type { SeatMood, TableViewState } from '../types'
-import { CharacterFace, MOOD_LABEL } from './CharacterFace'
+import { MOOD_LABEL } from '../moods'
+import { CharacterFace } from './CharacterFace'
 
 export function CharacterRoster({
   state,

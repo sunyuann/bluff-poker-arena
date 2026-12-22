@@ -562,12 +562,3 @@ function Blush({ mood, y, x1, x2 }: { mood: SeatMood; y: number; x1: number; x2:
     </>
   )
 }
-
-export const MOOD_LABEL: Record<SeatMood, string> = {
-  calm: 'calm',
-  happy: 'thrilled',
-  mad: 'on tilt',
-  smug: 'feeling it',
-  sad: 'salty',
-  thinking: 'deciding',
-}

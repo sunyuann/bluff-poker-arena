@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { profileForName } from '../characters'
+import { formatChips } from '../format'
 import { useTableSounds } from '../hooks/useTableSounds'
+import { useTransient } from '../hooks/useTransient'
 import type { TableViewState } from '../types'
-import { ChipDisk, ChipStack, formatChips } from './ChipStack'
+import { ChipDisk, ChipStack } from './ChipStack'
 import { PlayingCard } from './PlayingCard'
 import { Seat } from './Seat'
 
@@ -45,16 +47,28 @@ export function PokerTable({
   useTableSounds(state, humanSeat)
   const n = state.players.length
   const empty = n === 0
-  const [streetFlash, setStreetFlash] = useState<string | null>(null)
   const [potBump, setPotBump] = useState(0)
-  const [beat, setBeat] = useState<string | null>(null)
   const [flies, setFlies] = useState<ChipFly[]>([])
   const [sparks, setSparks] = useState<Spark[]>([])
   const prevPot = useRef(state.pot)
   const prevBets = useRef<number[]>([])
   const prevStacks = useRef<number[]>([])
-  const prevLog = useRef<string | null>(null)
   const flyId = useRef(0)
+
+  // "FLOP" / "TURN" / "RIVER" banner for each new street.
+  const showStreet = state.street && state.street !== 'preflop' && state.street !== 'showdown'
+  const streetFlash =
+    useTransient(`${state.street}|${state.handNumber}`, showStreet ? state.street : null, 1250)
+      ?.value ?? null
+
+  // A one-line toast for each new entry in the hand log.
+  const lastLog = state.handLog[state.handLog.length - 1]
+  const beat =
+    useTransient(
+      lastLog?.id,
+      lastLog && !lastLog.text.startsWith('Hand #') ? lastLog.text : null,
+      1650,
+    )?.value ?? null
 
   const spawnFly = (
     from: { x: number; y: number },
@@ -73,26 +87,9 @@ export function PokerTable({
   }
 
   useEffect(() => {
-    if (!state.street || state.street === 'preflop' || state.street === 'showdown') return
-    setStreetFlash(state.street)
-    const t = window.setTimeout(() => setStreetFlash(null), 1250)
-    return () => window.clearTimeout(t)
-  }, [state.street, state.handNumber])
-
-  useEffect(() => {
     if (state.pot > prevPot.current) setPotBump((k) => k + 1)
     prevPot.current = state.pot
   }, [state.pot])
-
-  useEffect(() => {
-    const last = state.handLog[state.handLog.length - 1]
-    if (!last || last.id === prevLog.current) return
-    prevLog.current = last.id
-    if (last.text.startsWith('Hand #')) return
-    setBeat(last.text)
-    const t = window.setTimeout(() => setBeat(null), 1650)
-    return () => window.clearTimeout(t)
-  }, [state.handLog])
 
   // Bets: seat → pot (multi-disk). Street clear: remaining bets → pot.
   useEffect(() => {

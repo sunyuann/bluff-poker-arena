@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { profileForId } from '../characters'
 import { CharacterFace } from '../components/CharacterFace'
@@ -137,32 +137,29 @@ export function ArenaPage() {
   const [status, setStatus] = useState<BenchmarkStatus | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [deals, setDeals] = useState(60)
-  const poll = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  const refresh = useCallback(async () => {
-    try {
-      const next = await api.benchmark()
-      setStatus(next)
-      if (next.status === 'running') {
-        poll.current = setTimeout(() => void refresh(), 1500)
-      }
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not load benchmark')
-    }
-  }, [])
-
+  // Load the latest results on arrival, and while a benchmark is running keep
+  // checking on it every 1.5 s until it finishes.
+  const polling = status?.status === 'running'
   useEffect(() => {
-    void refresh()
+    let alive = true
+    const load = () =>
+      api.benchmark().then(
+        (next) => alive && setStatus(next),
+        (e) => alive && setErr(e instanceof Error ? e.message : 'Could not load benchmark'),
+      )
+    void load()
+    const timer = polling ? setInterval(() => void load(), 1500) : undefined
     return () => {
-      if (poll.current) clearTimeout(poll.current)
+      alive = false
+      clearInterval(timer)
     }
-  }, [refresh])
+  }, [polling])
 
   const run = async () => {
     setErr(null)
     try {
       setStatus(await api.runBenchmark({ deals }))
-      poll.current = setTimeout(() => void refresh(), 1500)
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not start benchmark')
     }

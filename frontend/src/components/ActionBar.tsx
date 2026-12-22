@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { AwaitingPayload } from '../types'
 import { Button, fieldClass } from './ui'
 
@@ -20,12 +20,16 @@ export function ActionBar({
   const min = awaiting?.min_raise_to ?? 0
   const max = awaiting?.max_raise_to ?? 0
 
-  useEffect(() => {
+  // Each new decision starts from the minimum raise with an empty chat box.
+  // (Adjusting state while rendering beats an effect: no flash of stale values.)
+  const [seenAwaiting, setSeenAwaiting] = useState(awaiting)
+  if (awaiting !== seenAwaiting) {
+    setSeenAwaiting(awaiting)
     if (awaiting) {
       setRaiseTo(awaiting.min_raise_to)
       setTalk('')
     }
-  }, [awaiting])
+  }
 
   if (!awaiting) {
     return (

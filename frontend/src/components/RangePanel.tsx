@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { profileForName } from '../characters'
 import { GRID, GRID_LABELS, classCombos, classOfCards } from '../grid'
 import type { RangeView, TableViewState } from '../types'
@@ -46,7 +46,7 @@ export function RangePanel({
     [state.players, state.dealtIn, state.folded],
   )
   // Follow whoever just updated, but let the viewer pin a seat.
-  const [pinned, setPinned] = useState<number | null>(null)
+  const [pinned, setPinned] = useState<{ seat: number; hand: number } | null>(null)
   // Seated players care about their opponents' ranges, not their own.
   const candidates = useMemo(
     () => (humanSeat == null ? live : live.filter((s) => s !== humanSeat)),
@@ -60,13 +60,12 @@ export function RangePanel({
     return best as RangeView | null
   }, [state.ranges, candidates])
 
-  useEffect(() => {
-    setPinned(null)
-  }, [state.handNumber])
+  // A pin only lasts for the hand it was made in.
+  const pinnedSeat = pinned && pinned.hand === state.handNumber ? pinned.seat : null
 
   const seat =
-    pinned != null && live.includes(pinned)
-      ? pinned
+    pinnedSeat != null && live.includes(pinnedSeat)
+      ? pinnedSeat
       : (latest?.seat ?? candidates[0] ?? live[0] ?? null)
   if (seat == null) {
     return (
@@ -94,7 +93,7 @@ export function RangePanel({
             <button
               key={s}
               type="button"
-              onClick={() => setPinned(s)}
+              onClick={() => setPinned({ seat: s, hand: state.handNumber })}
               className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] transition ${
                 on
                   ? 'border-brass bg-felt/35 text-cream'

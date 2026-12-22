@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { profileForName } from '../characters'
+import { formatChips } from '../format'
+import { useTransient } from '../hooks/useTransient'
+import { MOOD_LABEL } from '../moods'
 import type { TableViewState } from '../types'
 import { ActionCallout } from './ActionCallout'
-import { CharacterFace, MOOD_LABEL } from './CharacterFace'
-import { ChipStack, formatChips } from './ChipStack'
+import { CharacterFace } from './CharacterFace'
+import { ChipStack } from './ChipStack'
 import { DossierModal } from './DossierModal'
 import { PlayingCard } from './PlayingCard'
 
@@ -41,41 +44,27 @@ export function Seat({
   const y = 50 + Math.sin(rad) * 38
   const hoverSide = Math.cos(rad) >= 0 ? 'right' : 'left'
 
-  const [callout, setCallout] = useState<{ text: string; id: number; bluff?: boolean } | null>(
-    null,
-  )
-  const [stackPulse, setStackPulse] = useState(0)
   const [dossier, setDossier] = useState(false)
-  const prevStack = useRef(stack)
   const isBluffBeat = state.pendingBluffSeat === seat
   const bottomHalf = Math.sin(rad) > 0.12
 
-  // Decision Lab tagged a bluff — flash it on the seat before the action lands.
-  useEffect(() => {
-    if (!isBluffBeat) return
-    setCallout({ text: 'BLUFF', id: Date.now(), bluff: true })
-    const t = window.setTimeout(() => setCallout(null), 1600)
-    return () => window.clearTimeout(t)
-  }, [isBluffBeat, state.insight?.action, state.insight?.amount, state.insight?.street])
+  // A callout pops over the seat for each new action. When the Decision Lab has
+  // tagged the coming move as a bluff, it flashes BLUFF before the action lands.
+  const isBlind = lastAction?.startsWith('small') || lastAction?.startsWith('big')
+  const calloutValue: { text: string; bluff: boolean } | null = isBluffBeat
+    ? { text: 'BLUFF', bluff: true }
+    : lastAction && !isBlind
+      ? { text: lastAction, bluff: false }
+      : null
+  const calloutKey = isBluffBeat
+    ? `bluff|${state.insight?.action}|${state.insight?.amount}|${state.insight?.street}`
+    : `action|${lastAction}|${state.handNumber}|${state.street}`
+  const callout = useTransient(calloutKey, calloutValue, 1500)
 
-  useEffect(() => {
-    if (!lastAction) return
-    if (lastAction.startsWith('small') || lastAction.startsWith('big')) return
-    if (isBluffBeat) {
-      setCallout({ text: 'BLUFF', id: Date.now(), bluff: true })
-    } else {
-      setCallout({ text: lastAction, id: Date.now(), bluff: false })
-    }
-    const t = window.setTimeout(() => setCallout(null), 1400)
-    return () => window.clearTimeout(t)
-  }, [lastAction, state.handNumber, state.street, isBluffBeat])
-
-  useEffect(() => {
-    if (stack !== prevStack.current) {
-      setStackPulse((n) => n + 1)
-      prevStack.current = stack
-    }
-  }, [stack])
+  // Count stack changes so the chip total can "tick" when it moves.
+  const [pulse, setPulse] = useState({ stack, count: 0 })
+  if (pulse.stack !== stack) setPulse({ stack, count: pulse.count + 1 })
+  const stackPulse = pulse.count
 
   const holeCards = (
     <div
@@ -131,8 +120,8 @@ export function Seat({
         {callout ? (
           <ActionCallout
             key={callout.id}
-            label={callout.text}
-            bluff={callout.bluff}
+            label={callout.value.text}
+            bluff={callout.value.bluff}
             side={Math.cos(rad) > 0.35 ? 'left' : 'right'}
           />
         ) : null}

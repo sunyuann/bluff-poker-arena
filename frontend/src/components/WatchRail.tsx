@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChatLine, HandLogLine, ReasoningLine, TableViewState } from '../types'
 import { profileForName } from '../characters'
-import { CharacterFace, MOOD_LABEL } from './CharacterFace'
+import { MOOD_LABEL } from '../moods'
+import { CharacterFace } from './CharacterFace'
 import { DecisionLab } from './DecisionLab'
 import { EquityRace } from './EquityRace'
 import { RangePanel } from './RangePanel'
@@ -28,18 +29,13 @@ export function WatchRail({
   // A seated human never sees bot thinking (it is private per seat), so the
   // Lab and Think tabs would stay empty — show the public views instead.
   const seated = humanSeat != null
-  const [tab, setTab] = useState<Tab>(seated ? 'range' : 'lab')
   const scroller = useRef<HTMLDivElement>(null)
 
-  // Follow the Decision Lab until the viewer picks a tab themselves; after that,
+  // Show the Decision Lab until the viewer picks a tab themselves; after that,
   // never yank them away from the tab they chose.
-  const userPicked = useRef(false)
-  useEffect(() => {
-    if (state.insight && !userPicked.current && !seated) setTab('lab')
-  }, [state.insight, seated])
-  useEffect(() => {
-    if (seated && (tab === 'lab' || tab === 'think')) setTab('range')
-  }, [seated, tab])
+  const [picked, setPicked] = useState<Tab | null>(null)
+  const chosen = picked ?? (seated ? 'range' : 'lab')
+  const tab: Tab = seated && (chosen === 'lab' || chosen === 'think') ? 'range' : chosen
 
   useEffect(() => {
     if (tab === 'lab') return
@@ -65,10 +61,7 @@ export function WatchRail({
           <button
             key={t.id}
             type="button"
-            onClick={() => {
-              userPicked.current = true
-              setTab(t.id)
-            }}
+            onClick={() => setPicked(t.id)}
             className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
               tab === t.id ? 'bg-felt/40 text-cream' : 'text-muted hover:text-cream'
             }`}

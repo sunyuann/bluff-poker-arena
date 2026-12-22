@@ -20,17 +20,31 @@ export function useTableSocket(
   seed?: { players: string[]; stacks: number[]; blinds?: [number, number] },
   opts: TableSocketOptions = {},
 ) {
-  const [state, setState] = useState<TableViewState>(() =>
-    emptyTableState(seed?.players ?? [], seed?.stacks ?? []),
-  )
+  const seededState = (s: TableViewState | null): TableViewState => ({
+    ...emptyTableState(seed?.players ?? [], seed?.stacks ?? []),
+    blinds: seed?.blinds ?? s?.blinds ?? emptyTableState([], []).blinds,
+  })
+  const [state, setState] = useState<TableViewState>(() => seededState(null))
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const optsRef = useRef(opts)
-  optsRef.current = opts
+  useEffect(() => {
+    optsRef.current = opts
+  })
 
   const seedKey = seed
     ? `${seed.players.join(',')}|${seed.stacks.join(',')}|${seed.blinds?.join(',') ?? ''}`
     : ''
+
+  // Switching to a different table (or seed) starts from that seed's empty table,
+  // until the snapshot arrives. Done while rendering rather than in an effect so
+  // the old table's state is never painted under the new table's name.
+  const resetKey = tableId && seed ? `${tableId}|${seedKey}` : null
+  const [appliedKey, setAppliedKey] = useState(resetKey)
+  if (resetKey !== appliedKey) {
+    setAppliedKey(resetKey)
+    if (resetKey) setState(seededState)
+  }
 
   useEffect(() => {
     if (!tableId) return
@@ -42,13 +56,6 @@ export function useTableSocket(
     let ready = false
     let lastSeq = 0
     const pending: Envelope[] = []
-
-    if (seed) {
-      setState((s) => ({
-        ...emptyTableState(seed.players, seed.stacks),
-        blinds: seed.blinds ?? s.blinds,
-      }))
-    }
 
     const applyEnvelope = (envelope: Envelope) => {
       const seq = envelopeSeq(envelope)
@@ -154,8 +161,7 @@ export function useTableSocket(
       }
       setConnected(false)
     }
-    // seedKey captures seed identity without object identity churn
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // seedKey stands in for the seed object (avoids re-running on identity churn).
   }, [tableId, seedKey])
 
   return { state, connected, error, setState }
