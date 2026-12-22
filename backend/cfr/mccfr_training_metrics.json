@@ -1,0 +1,228 @@
+{
+  "game": "abstract_holdem",
+  "metric": "mean_positive_regret",
+  "points": [
+    {
+      "iteration": 29700,
+      "exploitability": null,
+      "mean_positive_regret": 94.89537324588393,
+      "infosets": 111816
+    },
+    {
+      "iteration": 35200,
+      "exploitability": null,
+      "mean_positive_regret": 101.20810800000883,
+      "infosets": 112286
+    },
+    {
+      "iteration": 40700,
+      "exploitability": null,
+      "mean_positive_regret": 107.29763526932194,
+      "infosets": 112573
+    },
+    {
+      "iteration": 46200,
+      "exploitability": null,
+      "mean_positive_regret": 112.6828022028276,
+      "infosets": 112782
+    },
+    {
+      "iteration": 51700,
+      "exploitability": null,
+      "mean_positive_regret": 117.13628930204078,
+      "infosets": 112928
+    },
+    {
+      "iteration": 57200,
+      "exploitability": null,
+      "mean_positive_regret": 121.2252457758725,
+      "infosets": 113071
+    },
+    {
+      "iteration": 62700,
+      "exploitability": null,
+      "mean_positive_regret": 124.76488189886798,
+      "infosets": 113210
+    },
+    {
+      "iteration": 68200,
+      "exploitability": null,
+      "mean_positive_regret": 128.01507836912967,
+      "infosets": 113324
+    },
+    {
+      "iteration": 73700,
+      "exploitability": null,
+      "mean_positive_regret": 130.86059186510658,
+      "infosets": 113403
+    },
+    {
+      "iteration": 79200,
+      "exploitability": null,
+      "mean_positive_regret": 133.7177069887756,
+      "infosets": 113452
+    },
+    {
+      "iteration": 84700,
+      "exploitability": null,
+      "mean_positive_regret": 136.2379310432639,
+      "infosets": 113509
+    },
+    {
+      "iteration": 90200,
+      "exploitability": null,
+      "mean_positive_regret": 138.67857101316844,
+      "infosets": 113553
+    },
+    {
+      "iteration": 95700,
+      "exploitability": null,
+      "mean_positive_regret": 141.42445665874607,
+      "infosets": 113600
+    },
+    {
+      "iteration": 101200,
+      "exploitability": null,
+      "mean_positive_regret": 144.47466249987312,
+      "infosets": 113638
+    },
+    {
+      "iteration": 106700,
+      "exploitability": null,
+      "mean_positive_regret": 147.8425820294076,
+      "infosets": 113675
+    },
+    {
+      "iteration": 112200,
+      "exploitability": null,
+      "mean_positive_regret": 151.13792993796253,
+      "infosets": 113707
+    },
+    {
+      "iteration": 117700,
+      "exploitability": null,
+      "mean_positive_regret": 154.4159714096008,
+      "infosets": 113729
+    },
+    {
+      "iteration": 123200,
+      "exploitability": null,
+      "mean_positive_regret": 156.951843044074,
+      "infosets": 113754
+    },
+    {
+      "iteration": 128700,
+      "exploitability": null,
+      "mean_positive_regret": 159.60582273495402,
+      "infosets": 113778
+    },
+    {
+      "iteration": 134200,
+      "exploitability": null,
+      "mean_positive_regret": 162.23367111277537,
+      "infosets": 113797
+    },
+    {
+      "iteration": 139700,
+      "exploitability": null,
+      "mean_positive_regret": 164.90798625940505,
+      "infosets": 113813
+    },
+    {
+      "iteration": 145200,
+      "exploitability": null,
+      "mean_positive_regret": 166.9539162009729,
+      "infosets": 113831
+    },
+    {
+      "iteration": 150700,
+      "exploitability": null,
+      "mean_positive_regret": 169.48444049454383,
+      "infosets": 113845
+    },
+    {
+      "iteration": 156200,
+      "exploitability": null,
+      "mean_positive_regret": 171.70968663293115,
+      "infosets": 113851
+    },
+    {
+      "iteration": 161700,
+      "exploitability": null,
+      "mean_positive_regret": 173.51844070383132,
+      "infosets": 113861
+    },
+    {
+      "iteration": 167200,
+      "exploitability": null,
+      "mean_positive_regret": 175.2818409172602,
+      "infosets": 113873
+    },
+    {
+      "iteration": 172700,
+      "exploitability": null,
+      "mean_positive_regret": 176.97533150916803,
+      "infosets": 113889
+    },
+    {
+      "iteration": 178200,
+      "exploitability": null,
+      "mean_positive_regret": 178.63107700135387,
+      "infosets": 113897
+    },
+    {
+      "iteration": 183700,
+      "exploitability": null,
+      "mean_positive_regret": 180.43368964777986,
+      "infosets": 113909
+    },
+    {
+      "iteration": 189200,
+      "exploitability": null,
+      "mean_positive_regret": 182.19694500944408,
+      "infosets": 113917
+    },
+    {
+      "iteration": 194700,
+      "exploitability": null,
+      "mean_positive_regret": 183.85447797926736,
+      "infosets": 113927
+    },
+    {
+      "iteration": 200200,
+      "exploitability": null,
+      "mean_positive_regret": 185.37379781044746,
+      "infosets": 113930
+    },
+    {
+      "iteration": 205700,
+      "exploitability": null,
+      "mean_positive_regret": 186.65495472656534,
+      "infosets": 113934
+    },
+    {
+      "iteration": 211200,
+      "exploitability": null,
+      "mean_positive_regret": 188.06513546267357,
+      "infosets": 113943
+    },
+    {
+      "iteration": 216700,
+      "exploitability": null,
+      "mean_positive_regret": 189.4500466543149,
+      "infosets": 113949
+    },
+    {
+      "iteration": 222200,
+      "exploitability": null,
+      "mean_positive_regret": 191.04051828902593,
+      "infosets": 113958
+    },
+    {
+      "iteration": 227700,
+      "exploitability": null,
+      "mean_positive_regret": 192.59066652177253,
+      "infosets": 113967
+    }
+  ]
+}

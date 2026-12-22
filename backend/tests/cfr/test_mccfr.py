@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from backend.arena.match import Match, MatchConfig
 from backend.bots.base import Bot
 from backend.bots.cfr_bot import CFRBot
@@ -13,6 +15,8 @@ from backend.cfr.holdem_abs import AbstractHoldEm, HoldEmConfig
 from backend.cfr.mccfr import ExternalSamplingMCCFR
 from backend.cfr.trainer import InfoSetStats, StrategyStore
 from backend.engine.actions import ActionType
+from backend.engine.events import BlindPosted, HandStarted, PlayerActed
+from backend.engine.observation import Street
 from backend.tests.bots.test_bots import observe_first_decision
 
 
@@ -27,6 +31,25 @@ def test_mccfr_runs_and_grows_infosets(tmp_path: Path) -> None:
     loaded = StrategyStore.load(path)
     assert loaded.iterations == 50
     assert len(loaded.nodes) == len(store.nodes)
+
+
+def test_slim_save_plays_the_same_but_is_smaller_and_not_resumable(tmp_path: Path) -> None:
+    store = ExternalSamplingMCCFR(
+        AbstractHoldEm(HoldEmConfig(starting_stack=10), seed=3), seed=3
+    ).train(80)
+    full, slim = tmp_path / "full.json", tmp_path / "slim.json.gz"
+    store.save(full)
+    store.save(slim, slim=True)
+    assert slim.stat().st_size < full.stat().st_size
+
+    loaded = StrategyStore.load(slim)
+    assert loaded.iterations == store.iterations
+    assert loaded.nodes.keys() == store.nodes.keys()
+    for key, node in store.nodes.items():
+        got = loaded.nodes[key]
+        assert got.actions == node.actions
+        assert got.average_strategy() == pytest.approx(node.average_strategy(), abs=1e-2)
+        assert got.regret == [0.0] * len(node.actions)  # regrets are dropped
 
 
 def test_abstract_game_terminates() -> None:
@@ -71,6 +94,58 @@ def test_cfr_bot_maps_strategy_onto_engine_actions() -> None:
     )
     assert decision.amount == expected
     assert "CFR" in decision.reasoning
+
+
+def _history_after(*raises: int) -> list[str]:
+    """Feed a heads-up hand (blinds 50/100, 10k stacks) and return the bot's action log."""
+    store: StrategyStore[str] = StrategyStore()
+    bot = CFRBot("Prof", store=store, seed=1)
+    bot.observe(
+        HandStarted(
+            hand_number=1,
+            seed=None,
+            button=0,
+            small_blind_seat=0,
+            big_blind_seat=1,
+            small_blind=50,
+            big_blind=100,
+            names=("a", "b"),
+            stacks=(10_000, 10_000),
+            dealt_in=(0, 1),
+        )
+    )
+    bot.observe(BlindPosted(seat=0, blind="small", amount=50))
+    bot.observe(BlindPosted(seat=1, blind="big", amount=100))
+    pot, bets = 150, [50, 100]
+    for i, raise_to in enumerate(raises):
+        seat = i % 2
+        added = raise_to - bets[seat]
+        pot += added
+        bets[seat] = raise_to
+        bot.observe(
+            PlayerActed(
+                seat=seat,
+                street=Street.PREFLOP,
+                action=ActionType.RAISE,
+                added=added,
+                street_total=raise_to,
+                all_in=raise_to >= 10_000,
+                pot=pot,
+            )
+        )
+    return bot._history
+
+
+def test_cfr_bot_labels_raises_by_size_not_as_all_in() -> None:
+    # SB has 50 in, owes 50 more, pot is 150. Half-pot raise = to 50+50+75, pot raise = to 250.
+    assert _history_after(175) == ["0:half_pot"]
+    assert _history_after(250) == ["0:pot"]
+    assert _history_after(10_000) == ["0:all_in"]
+
+
+def test_cfr_bot_sizes_a_reraise_against_the_raisers_own_chips() -> None:
+    # SB pots to 250 (pot now 350). BB (100 in, owes 150) pot-raises to 100+150+350 = 600.
+    assert _history_after(250, 600) == ["0:pot", "1:pot"]
 
 
 def test_cfr_bot_fallback_multiway() -> None:

@@ -13,7 +13,9 @@ from backend.bots.rule_bot import RuleBot
 
 BotFactory = Callable[[str, int], Bot]  # (display name, seed) -> bot
 
-_DEFAULT_STRATEGY = Path(__file__).resolve().parent.parent / "cfr" / "strategies" / "professor.json"
+_DEFAULT_STRATEGY = (
+    Path(__file__).resolve().parent.parent / "cfr" / "strategies" / "professor.json.gz"
+)
 
 
 def _make_professor(name: str, seed: int) -> Bot:

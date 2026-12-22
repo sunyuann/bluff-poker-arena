@@ -21,7 +21,7 @@ class HandRecord(SQLModel, table=True):
     table_id: str = Field(index=True)
     hand_number: int = Field(index=True)
     # Stored as text: table seeds are 64-bit and can exceed SQLite's signed INTEGER.
-    seed: str | None = None
+    seed: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     button: int = 0
     small_blind: int = 50
     big_blind: int = 100
@@ -45,3 +45,10 @@ class BotStat(SQLModel, table=True):
     corrections: int = 0
     errors: int = 0
     big_blind_sum: int = 0  # sum of BB sizes across hands, for bb/100
+    vpip_opportunities: int = 0
+    vpip_hands: int = 0
+    pfr_opportunities: int = 0
+    pfr_hands: int = 0
+    aggressive_actions: int = 0
+    bluff_actions: int = 0
+    tilt_events: int = 0

@@ -12,8 +12,12 @@ from backend.engine.actions import ActionType
 from backend.engine.events import (
     ActionCorrected,
     BotReasoning,
+    DecisionInsight,
     Event,
     HoleCardsDealt,
+    PlayerActed,
+    PlayerToAct,
+    StreetEquities,
     TableTalk,
 )
 from backend.engine.observation import PlayerObservation
@@ -94,6 +98,70 @@ def test_bots_only_see_their_own_hole_cards_and_reasoning() -> None:
         for event in spy.seen:
             if isinstance(event, HoleCardsDealt | BotReasoning):
                 assert event.seat == seat
+
+
+def test_decision_insight_from_monte_carlo() -> None:
+    from backend.bots.monte_carlo_bot import MonteCarloBot
+
+    events: list[Event] = []
+    Match(
+        [
+            MonteCarloBot("MC", iterations=200, seed=1),
+            RuleBot("Rule"),
+        ],
+        MatchConfig(seed=4, starting_stack=800),
+        listeners=[events.append],
+    ).run(3)
+    insights = [e for e in events if isinstance(e, DecisionInsight)]
+    assert insights
+    assert any(e.equity is not None and e.pot_odds is not None for e in insights)
+    assert all(e.tag for e in insights)
+
+
+def test_cfr_insight_includes_confidence() -> None:
+    from backend.bots.registry import create_bot
+
+    events: list[Event] = []
+    Match(
+        [create_bot("professor", "Fox", seed=1), RuleBot("Eagle")],
+        MatchConfig(seed=8, starting_stack=400),
+        listeners=[events.append],
+    ).run(2)
+    cfr = [e for e in events if isinstance(e, DecisionInsight) and e.tag == "cfr"]
+    assert cfr
+    assert any(e.confidence is not None and 0 <= e.confidence <= 1 for e in cfr)
+    assert any(e.training_iterations and e.training_iterations >= 2000 for e in cfr)
+
+
+def test_street_equities_overlay_when_enabled() -> None:
+    events: list[Event] = []
+    Match(
+        [RuleBot("A"), RuleBot("B")],
+        MatchConfig(seed=21, starting_stack=600, equity_samples=80),
+        listeners=[events.append],
+    ).run(2)
+    snaps = [e for e in events if isinstance(e, StreetEquities)]
+    assert snaps
+    first = snaps[0]
+    assert len(first.seats) >= 2
+    assert len(first.equities) == len(first.seats)
+    assert sum(first.equities) == pytest.approx(1.0, abs=0.02)
+    assert all(0.0 <= x <= 1.0 for x in first.equities)
+
+
+def test_player_to_act_emitted_before_each_decision() -> None:
+    events: list[Event] = []
+    Match(
+        [RuleBot("A"), RuleBot("B")],
+        MatchConfig(seed=11, starting_stack=500),
+        listeners=[events.append],
+    ).run(5)
+    to_act = [e for e in events if isinstance(e, PlayerToAct)]
+    acted = [e for e in events if isinstance(e, PlayerActed)]
+    assert to_act
+    assert len(to_act) == len(acted)
+    # Each cue names the seat that then acts.
+    assert [e.seat for e in to_act] == [e.seat for e in acted]
 
 
 def test_matches_are_deterministic() -> None:

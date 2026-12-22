@@ -28,6 +28,7 @@ class EventBus:
     _listeners: list[Listener] = field(default_factory=list)
     _queues: list[asyncio.Queue[dict[str, Any]]] = field(default_factory=list)
     _lock: threading.Lock = field(default_factory=threading.Lock)
+    _seq: int = 0
 
     def subscribe(self, listener: Listener) -> None:
         with self._lock:
@@ -50,14 +51,18 @@ class EventBus:
             if queue in self._queues:
                 self._queues.remove(queue)
 
-    def publish(self, event: Event, **meta: Any) -> None:
-        envelope = {"event": event_to_dict(event), "meta": meta}
+    def publish(self, event: Event, **meta: Any) -> int:
+        """Publish ``event`` and return the monotonic ``seq`` stamped on ``meta``."""
         with self._lock:
+            self._seq += 1
+            seq = self._seq
             listeners = list(self._listeners)
             queues = list(self._queues)
+        stamped = {**meta, "seq": seq}
+        envelope = {"event": event_to_dict(event), "meta": stamped}
         for listener in listeners:
             try:
-                listener(event, meta)
+                listener(event, stamped)
             except Exception:
                 logger.exception("event bus listener failed")
         for queue in queues:
@@ -70,3 +75,4 @@ class EventBus:
                     queue.put_nowait(envelope)
                 except Exception:
                     logger.warning("dropping event for saturated websocket queue")
+        return seq

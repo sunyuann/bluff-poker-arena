@@ -18,7 +18,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from backend.bots.base import Bot, Decision
+from backend.bots.base import Bot, Decision, Insight
 from backend.bots.equity import estimate_equity
 from backend.bots.talk import (
     BAD_BEAT,
@@ -40,6 +40,7 @@ from backend.engine.events import (
     PlayerActed,
     PotAwarded,
     ShowdownRevealed,
+    TiltStarted,
 )
 from backend.engine.observation import PlayerObservation
 
@@ -107,6 +108,12 @@ class PersonalityBot(Bot):
         self._folded = False
         self._last_action: ActionType | None = None
         self._pending_talk: str | None = None  # spoken on the next decide()
+        self._pending_events: list[Event] = []
+
+    def drain_events(self) -> list[Event]:
+        events = self._pending_events
+        self._pending_events = []
+        return events
 
     # ------------------------------------------------------------------ decide
 
@@ -128,7 +135,13 @@ class PersonalityBot(Bot):
         self._pending_talk = None
         if talk is None:
             talk = self._talk_for_action(decision.action)
-        return Decision(decision.action, decision.amount, decision.reasoning, talk)
+        return Decision(
+            decision.action,
+            decision.amount,
+            decision.reasoning,
+            talk,
+            insight=decision.insight,
+        )
 
     def _decide(self, obs: PlayerObservation, equity: float) -> Decision:
         legal = obs.legal
@@ -143,6 +156,15 @@ class PersonalityBot(Bot):
         mood = self._mood_tag()
         stats = f"equity {equity:.0%}, pot odds {pot_odds:.0%}{mood}"
 
+        def pack(tag: str) -> Insight:
+            return Insight(
+                equity=equity,
+                pot_odds=pot_odds,
+                call_threshold=call_threshold,
+                raise_threshold=raise_threshold,
+                tag=tag,
+            )
+
         against_grudge = self._grudge_seat is not None and any(
             p.seat == self._grudge_seat for p in obs.opponents_in_hand
         )
@@ -156,6 +178,7 @@ class PersonalityBot(Bot):
                     f"{hand}{board}: {stats}; grudge vs seat {self._grudge_seat} "
                     f"-> {legal.raise_type} to {target}"
                 ),
+                insight=pack("value"),
             )
 
         if equity >= raise_threshold and legal.raise_type is not None:
@@ -167,6 +190,7 @@ class PersonalityBot(Bot):
                     f"{hand}{board}: {stats} >= raise {raise_threshold:.0%} "
                     f"-> {legal.raise_type} to {target}"
                 ),
+                insight=pack("value"),
             )
 
         # Bluff: raise with a weak hand. Tilt and high bluff_frequency encourage this.
@@ -183,19 +207,26 @@ class PersonalityBot(Bot):
                     f"{hand}{board}: {stats}; bluffing ({bluff_p:.0%}) "
                     f"-> {legal.raise_type} to {target}"
                 ),
+                insight=pack("bluff"),
             )
 
         if legal.can_check:
-            return Decision(ActionType.CHECK, reasoning=f"{hand}{board}: {stats} -> check")
+            return Decision(
+                ActionType.CHECK,
+                reasoning=f"{hand}{board}: {stats} -> check",
+                insight=pack("check"),
+            )
 
         if equity >= call_threshold:
             return Decision(
                 ActionType.CALL,
                 reasoning=(f"{hand}{board}: {stats} >= call {call_threshold:.0%} -> call"),
+                insight=pack("call"),
             )
         return Decision(
             ActionType.FOLD,
             reasoning=f"{hand}{board}: {stats} < call {call_threshold:.0%} -> fold",
+            insight=pack("fold"),
         )
 
     def _bet_to(self, obs: PlayerObservation) -> int:
@@ -290,6 +321,13 @@ class PersonalityBot(Bot):
         loss_bb = -net / bb
         if loss_bb >= self.params.tilt_threshold_bb:
             self._tilt_remaining = self.params.tilt_hands
+            self._pending_events.append(
+                TiltStarted(
+                    seat=self.seat,
+                    hands_remaining=self.params.tilt_hands,
+                    loss_bb=round(loss_bb, 2),
+                )
+            )
             self._queue_talk(TILT)
         elif self._showed_down and net < 0 and loss_bb >= self.params.grudge_threshold_bb * 0.5:
             self._queue_talk(BAD_BEAT)

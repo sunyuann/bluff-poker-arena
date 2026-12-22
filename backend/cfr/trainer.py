@@ -12,6 +12,7 @@ external-sampling MCCFR in ``mccfr.py``, which shares the same regret tables.
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 from collections.abc import Hashable, Mapping, Sequence
@@ -93,32 +94,48 @@ class StrategyStore[InfoSet: Hashable]:
             total += sum(max(r, 0.0) for r in node.regret) / max(len(node.regret), 1)
         return total / len(self.nodes)
 
-    def save(self, path: Path | str) -> None:
+    def save(self, path: Path | str, *, slim: bool = False) -> None:
+        """Write the store as JSON.
+
+        ``slim=True`` is for shipping a finished strategy: it drops the regrets (only
+        needed to *resume* training) and rounds the average-strategy counts, which
+        makes the file several times smaller. A slim file plays identically but can't
+        be resumed (load gives it zero regrets).
+        """
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "iterations": self.iterations,
-            "nodes": {
-                _encode_key(info): {
-                    "actions": [_encode_action(a) for a in node.actions],
-                    "regret": node.regret,
-                    "strategy_sum": node.strategy_sum,
-                }
-                for info, node in self.nodes.items()
-            },
-        }
-        path.write_text(json.dumps(payload), encoding="utf-8")
+        nodes: dict[str, dict[str, Any]] = {}
+        for info, node in self.nodes.items():
+            entry: dict[str, Any] = {"actions": [_encode_action(a) for a in node.actions]}
+            if slim:
+                entry["strategy_sum"] = [round(s, 3) for s in node.strategy_sum]
+            else:
+                entry["regret"] = node.regret
+                entry["strategy_sum"] = node.strategy_sum
+            nodes[_encode_key(info)] = entry
+        payload = {"iterations": self.iterations, "nodes": nodes}
+        text = json.dumps(payload, separators=(",", ":"))
+        if path.suffix == ".gz":
+            path.write_bytes(gzip.compress(text.encode("utf-8"), compresslevel=9))
+        else:
+            path.write_text(text, encoding="utf-8")
 
     @classmethod
     def load(cls, path: Path | str) -> StrategyStore[Any]:
-        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        path = Path(path)
+        raw = (
+            gzip.decompress(path.read_bytes()).decode("utf-8")
+            if path.suffix == ".gz"
+            else path.read_text(encoding="utf-8")
+        )
+        payload = json.loads(raw)
         store: StrategyStore[Any] = cls()
         store.iterations = int(payload["iterations"])
         for key, data in payload["nodes"].items():
             actions = tuple(_decode_action(a) for a in data["actions"])
             store.nodes[_decode_key(key)] = InfoSetStats(
                 actions=actions,
-                regret=list(data["regret"]),
+                regret=list(data.get("regret", [])),
                 strategy_sum=list(data["strategy_sum"]),
             )
         return store

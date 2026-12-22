@@ -9,17 +9,23 @@ from typing import Any
 from backend.engine.cards import Card
 from backend.engine.events import (
     ActionCorrected,
+    AwaitingAction,
     BlindPosted,
     BotReasoning,
+    DecisionInsight,
     Event,
     HandEnded,
     HandStarted,
     HoleCardsDealt,
     PlayerActed,
+    PlayerToAct,
     PotAwarded,
+    RangeUpdate,
     ShowdownRevealed,
     StreetDealt,
+    StreetEquities,
     TableTalk,
+    TiltStarted,
     UncalledBetReturned,
 )
 from backend.engine.observation import Street
@@ -32,13 +38,19 @@ _EVENT_TYPES: dict[str, type[Event]] = {
         HoleCardsDealt,
         StreetDealt,
         PlayerActed,
+        PlayerToAct,
         UncalledBetReturned,
         ShowdownRevealed,
         PotAwarded,
         HandEnded,
         ActionCorrected,
         BotReasoning,
+        DecisionInsight,
         TableTalk,
+        AwaitingAction,
+        TiltStarted,
+        StreetEquities,
+        RangeUpdate,
     )
 }
 
@@ -81,7 +93,8 @@ def event_from_dict(data: dict[str, Any]) -> Event:
         )
     if "street" in kwargs and isinstance(kwargs["street"], str):
         kwargs["street"] = Street[kwargs["street"].upper()]
-    if "action" in kwargs and isinstance(kwargs["action"], str):
+    # PlayerActed uses ActionType; DecisionInsight keeps a plain string label.
+    if kind != DecisionInsight.kind and "action" in kwargs and isinstance(kwargs["action"], str):
         from backend.engine.actions import ActionType
 
         kwargs["action"] = ActionType(kwargs["action"])
@@ -97,6 +110,23 @@ def event_from_dict(data: dict[str, Any]) -> Event:
         kwargs["winners"] = tuple(kwargs["winners"])
     if "shares" in kwargs:
         kwargs["shares"] = tuple(kwargs["shares"])
+    if "seats" in kwargs:
+        kwargs["seats"] = tuple(kwargs["seats"])
+    if "equities" in kwargs:
+        kwargs["equities"] = tuple(float(x) for x in kwargs["equities"])
+    if "mix" in kwargs and kwargs["mix"] is not None:
+        kwargs["mix"] = tuple(tuple(pair) for pair in kwargs["mix"])
+    if "heat" in kwargs and kwargs["heat"] is not None:
+        kwargs["heat"] = tuple(tuple(float(x) for x in row) for row in kwargs["heat"])
+    if "mass" in kwargs and kwargs["mass"] is not None:
+        kwargs["mass"] = tuple(float(x) for x in kwargs["mass"])
+    # DecisionInsight.action is a plain string label, not ActionType.
+    if cls is DecisionInsight and "action" in kwargs and not isinstance(kwargs["action"], str):
+        raw = kwargs["action"]
+        kwargs["action"] = str(raw.value if hasattr(raw, "value") else raw)
+    # Ignore unknown keys so older/newer event payloads still load.
+    allowed = {f.name for f in fields(cls)}
+    kwargs = {k: v for k, v in kwargs.items() if k in allowed}
     return cls(**kwargs)
 
 

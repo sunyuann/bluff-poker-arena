@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from backend.arena.event_bus import EventBus
 from backend.arena.match import MatchConfig
 from backend.arena.table_manager import TableManager
@@ -42,6 +44,72 @@ def test_table_manager_plays_and_persists_hands() -> None:
         assert any(e["kind"] == "hand_ended" for e in replay)
 
 
+def test_pause_and_step_advances_one_action() -> None:
+    import time
+
+    from backend.engine.events import PlayerActed
+
+    manager = _manager()
+    manager.create_table(
+        [RuleBot("A"), RuleBot("B")],
+        MatchConfig(seed=12, starting_stack=500),
+        table_id="teach",
+    )
+    acted = 0
+
+    def count(event: object, _meta: object) -> None:
+        nonlocal acted
+        if isinstance(event, PlayerActed):
+            acted += 1
+
+    def wait_until(pred: Callable[[], bool], timeout: float = 2.0) -> bool:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if pred():
+                return True
+            time.sleep(0.02)
+        return bool(pred())
+
+    manager.bus.subscribe(count)
+    manager.start("teach", pause_s=0.0, action_delay_s=0.0)
+    manager.pause("teach")
+    assert wait_until(lambda: manager.tables["teach"].paused)
+    # Let the table park on a gate (deal or pre-turn).
+    time.sleep(0.15)
+    baseline = acted
+    # One Next may only acknowledge a deal; keep stepping until an action lands.
+    for _ in range(4):
+        manager.step("teach")
+        if wait_until(lambda: acted > baseline, timeout=1.0):
+            break
+    assert acted == baseline + 1
+    parked = acted
+    time.sleep(0.2)
+    assert acted == parked  # still frozen
+    for _ in range(4):
+        manager.step("teach")
+        if wait_until(lambda: acted > parked, timeout=1.0):
+            break
+    assert acted == parked + 1
+    manager.resume("teach")
+    assert wait_until(lambda: acted > parked + 1)
+    manager.stop("teach")
+
+
+def test_set_pacing_updates_live_table() -> None:
+    manager = _manager()
+    manager.create_table(
+        [RuleBot("A"), RuleBot("B")],
+        MatchConfig(seed=9, starting_stack=500),
+        table_id="pace",
+    )
+    manager.start("pace", pause_s=1.0, action_delay_s=0.5)
+    manager.set_pacing("pace", action_delay_s=0.2, pause_s=0.1)
+    assert manager.tables["pace"].match.action_delay_s == 0.2
+    assert manager.tables["pace"].pause_s == 0.1
+    manager.stop("pace")
+
+
 def test_background_table_start_stop() -> None:
     manager = _manager()
     manager.create_table(
@@ -49,7 +117,7 @@ def test_background_table_start_stop() -> None:
         MatchConfig(seed=3, starting_stack=500),
         table_id="bg",
     )
-    manager.start("bg")
+    manager.start("bg", pause_s=0.0, action_delay_s=0.0)
     assert manager.status("bg")["running"] is True
     # Give it a moment to play at least one hand.
     import time

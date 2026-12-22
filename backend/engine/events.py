@@ -139,7 +139,132 @@ class BotReasoning(Event):
 
 
 @dataclass(frozen=True, slots=True)
+class DecisionInsight(Event):
+    """Structured decision telemetry for the spectator Decision Lab.
+
+    Mirrors :class:`backend.bots.base.Insight` plus seat/action/pot context.
+    Same visibility rules as :class:`BotReasoning` (hole-card-adjacent).
+    """
+
+    kind: ClassVar[str] = "decision_insight"
+    seat: int
+    action: str
+    amount: int
+    pot: int
+    street: Street
+    equity: float | None = None
+    pot_odds: float | None = None
+    call_threshold: float | None = None
+    raise_threshold: float | None = None
+    tag: str = ""
+    mix: tuple[tuple[str, float], ...] = ()
+    confidence: float | None = None
+    training_iterations: int | None = None
+    # CFR strategy map: one (fold, passive, aggressive) row per hand bucket at
+    # this exact spot, plus the bucket the bot actually held.
+    heat: tuple[tuple[float, ...], ...] = ()
+    heat_bucket: int | None = None
+    heat_kind: str = ""  # blueprint-preflop | blueprint-postflop | river-resolve
+    visits: float | None = None  # reach-weighted visit mass of the infoset
+    # Live subgame solve (river re-solve) telemetry.
+    solve_iters: int | None = None
+    solve_ms: float | None = None
+    exploit_pct: float | None = None
+
+    def visible_to(self, seat: int | None) -> bool:
+        return seat is None or seat == self.seat
+
+
+@dataclass(frozen=True, slots=True)
+class RangeUpdate(Event):
+    """Posterior range for one seat after a public action (or new board card).
+
+    Built from public information only, so every seat may see it. ``mass`` is
+    the probability of each of the 169 starting-hand classes in a flat 13x13
+    grid (row-major, pairs on the diagonal, suited above, offsuit below).
+    """
+
+    kind: ClassVar[str] = "range_update"
+    seat: int
+    street: Street
+    mass: tuple[float, ...]
+    combos: float  # effective number of combos left (of 1,326)
+    strength: float  # mean hand-strength percentile of the range
+    cause: str  # fold-free action label, or "board"
+
+
+@dataclass(frozen=True, slots=True)
 class TableTalk(Event):
     kind: ClassVar[str] = "table_talk"
     seat: int
     text: str
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerToAct(Event):
+    """Public cue that ``seat`` is deciding — bots and humans alike.
+
+    Lets the live UI highlight the actor before the decision lands. Emitted
+    immediately before :meth:`Bot.decide` (and before :class:`AwaitingAction`
+    for human seats).
+    """
+
+    kind: ClassVar[str] = "player_to_act"
+    seat: int
+
+
+@dataclass(frozen=True, slots=True)
+class AwaitingAction(Event):
+    """Published when a human seat must act (sit-and-play).
+
+    Spectators see the public fields; hole cards are only for that seat (and
+    spectator feeds used by the human client).
+    """
+
+    kind: ClassVar[str] = "awaiting_action"
+    seat: int
+    hole_cards: tuple[Card, ...]
+    board: tuple[Card, ...]
+    street: Street
+    pot: int
+    to_call: int
+    can_check: bool
+    call_amount: int
+    raise_type: str | None  # "bet", "raise", or None
+    min_raise_to: int
+    max_raise_to: int
+    legal: tuple[str, ...]  # action type strings
+
+    def visible_to(self, seat: int | None) -> bool:
+        return seat is None or seat == self.seat
+
+
+@dataclass(frozen=True, slots=True)
+class TiltStarted(Event):
+    """A personality bot entered tilt after a big loss."""
+
+    kind: ClassVar[str] = "tilt_started"
+    seat: int
+    hands_remaining: int
+    loss_bb: float
+
+
+@dataclass(frozen=True, slots=True)
+class StreetEquities(Event):
+    """TV-style runout equity for live known holes (spectator overlay).
+
+    Shares sum to 1 among ``seats``. Postflop snapshots are exact enumerations;
+    preflop is Monte Carlo. Folded seats are omitted.
+
+    Sit-and-play humans never see this — only the open spectator feed.
+    """
+
+    kind: ClassVar[str] = "street_equities"
+    street: Street
+    seats: tuple[int, ...]
+    equities: tuple[float, ...]
+    samples: int
+    exact: bool
+
+    def visible_to(self, seat: int | None) -> bool:
+        return seat is None

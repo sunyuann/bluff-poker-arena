@@ -16,7 +16,7 @@ bots that wrap this core, and it produces the reasoning the table shows
 
 from __future__ import annotations
 
-from backend.bots.base import Bot, Decision
+from backend.bots.base import Bot, Decision, Insight
 from backend.bots.equity import EquityEstimate, estimate_equity
 from backend.engine.actions import ActionType
 from backend.engine.cards import format_cards
@@ -83,6 +83,12 @@ class MonteCarloBot(Bot):
         hand = format_cards(obs.hole_cards)
         board = f" on [{format_cards(obs.board)}]" if obs.board else ""
         stats = f"equity {equity:.0%}, pot odds {pot_odds:.0%}"
+        base = Insight(
+            equity=equity,
+            pot_odds=pot_odds,
+            call_threshold=pot_odds,
+            raise_threshold=self.raise_equity,
+        )
 
         # Strong enough to bet / raise for value.
         if equity >= self.raise_equity and legal.raise_type is not None:
@@ -96,6 +102,13 @@ class MonteCarloBot(Bot):
                     f"{hand}{board}: {stats} >= raise threshold {self.raise_equity:.0%} "
                     f"-> {legal.raise_type} to {target}"
                 ),
+                insight=Insight(
+                    equity=base.equity,
+                    pot_odds=base.pot_odds,
+                    call_threshold=base.call_threshold,
+                    raise_threshold=base.raise_threshold,
+                    tag="value",
+                ),
             )
 
         # Free check when we are not betting.
@@ -103,6 +116,13 @@ class MonteCarloBot(Bot):
             return Decision(
                 ActionType.CHECK,
                 reasoning=f"{hand}{board}: {stats} -> check",
+                insight=Insight(
+                    equity=base.equity,
+                    pot_odds=base.pot_odds,
+                    call_threshold=base.call_threshold,
+                    raise_threshold=base.raise_threshold,
+                    tag="check",
+                ),
             )
 
         # Facing a bet: call when equity covers pot odds.
@@ -110,8 +130,22 @@ class MonteCarloBot(Bot):
             return Decision(
                 ActionType.CALL,
                 reasoning=f"{hand}{board}: {stats} -> call",
+                insight=Insight(
+                    equity=base.equity,
+                    pot_odds=base.pot_odds,
+                    call_threshold=base.call_threshold,
+                    raise_threshold=base.raise_threshold,
+                    tag="call",
+                ),
             )
         return Decision(
             ActionType.FOLD,
             reasoning=f"{hand}{board}: {stats} -> fold",
+            insight=Insight(
+                equity=base.equity,
+                pot_odds=base.pot_odds,
+                call_threshold=base.call_threshold,
+                raise_threshold=base.raise_threshold,
+                tag="fold",
+            ),
         )

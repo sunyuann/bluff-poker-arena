@@ -18,6 +18,7 @@ from backend.engine.events import (
     PotAwarded,
     ShowdownRevealed,
     StreetDealt,
+    StreetEquities,
     TableTalk,
     UncalledBetReturned,
 )
@@ -76,6 +77,13 @@ class HandLogFormatter:
                 return f'{self._name(event.seat)}: "{event.text}"'
             case ActionCorrected():
                 return f"  ! {self._name(event.seat)}: {event.reason}"
+            case StreetEquities():
+                bits = [
+                    f"{self._name(seat)} {eq:.0%}"
+                    for seat, eq in zip(event.seats, event.equities, strict=True)
+                ]
+                kind = "exact" if event.exact else "sim"
+                return f"    equity ({event.street.label}, {kind}): " + ", ".join(bits)
         return None
 
     def _format_action(self, event: PlayerActed) -> str:

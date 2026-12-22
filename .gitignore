@@ -8,4 +8,6 @@ __pycache__/
 *.db
 *.sqlite
 node_modules/
+# Full (resumable) CFR checkpoints are ~30 MB; the slim .json.gz blueprint is what ships.
+*.ckpt.json
 dist/

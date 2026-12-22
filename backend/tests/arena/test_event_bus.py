@@ -109,3 +109,23 @@ def test_event_bus_queue() -> None:
     envelope = asyncio.run(read())
     assert envelope["event"]["kind"] == "hand_started"
     assert envelope["meta"]["table_id"] == "t2"
+    assert envelope["meta"]["seq"] == 1
+
+
+def test_event_bus_seq_is_monotonic() -> None:
+    bus = EventBus()
+    started = HandStarted(
+        hand_number=1,
+        seed=0,
+        button=0,
+        small_blind_seat=0,
+        big_blind_seat=1,
+        small_blind=50,
+        big_blind=100,
+        names=("A", "B"),
+        stacks=(1, 1),
+        dealt_in=(0, 1),
+    )
+    assert bus.publish(started, table_id="a") == 1
+    assert bus.publish(started, table_id="a") == 2
+    assert bus.publish(started, table_id="b") == 3
