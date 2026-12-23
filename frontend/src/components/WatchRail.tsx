@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChatLine, HandLogLine, ReasoningLine, TableViewState } from '../types'
-import { profileForName } from '../characters'
+import { profileForName, seatDisplayName } from '../characters'
 import { MOOD_LABEL } from '../moods'
 import { CharacterFace } from './CharacterFace'
 import { DecisionLab } from './DecisionLab'
@@ -78,13 +78,14 @@ export function WatchRail({
       {state.players.length > 0 && tab !== 'range' && (
         <div className="flex shrink-0 flex-wrap gap-1 border-b border-ink-line/35 px-2 py-1.5">
           {state.players.map((name, seat) => {
-            const profile = profileForName(name)
+            const profile = profileForName(name, humanSeat === seat)
+            const display = seatDisplayName(state.players, seat, humanSeat)
             const mood = state.moods[seat] ?? 'calm'
             const toAct = state.toAct === seat
             return (
               <div
                 key={seat}
-                title={`${profile.display} · ${MOOD_LABEL[mood]}`}
+                title={`${display} · ${MOOD_LABEL[mood]}`}
                 className={`flex min-w-0 items-center gap-1 rounded-full border px-1 py-0.5 ${
                   toAct
                     ? 'border-brass bg-ink/90'
@@ -97,11 +98,11 @@ export function WatchRail({
                   mood={toAct && mood !== 'mad' ? 'thinking' : mood}
                   accent={profile.accent}
                   animal={profile.animal}
-                  initial={profile.display}
+                  initial={display}
                   size={18}
                 />
                 <span className="max-w-[3.6rem] truncate text-[10px] text-cream">
-                  {profile.display}
+                  {display}
                 </span>
               </div>
             )

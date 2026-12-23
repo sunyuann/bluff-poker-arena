@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { profileForName } from '../characters'
+import { profileForName, seatDisplayName } from '../characters'
 import { api } from '../api'
 import { CharacterFace } from '../components/CharacterFace'
 import { ReplayScrubber } from '../components/ReplayScrubber'
@@ -51,7 +51,7 @@ export function ReplayPage() {
             felt, with the Decision Lab and ranges rebuilt as it plays.
           </p>
         </div>
-        <Button variant="ghost" className="text-xs" onClick={load}>
+        <Button variant="ghost" className="text-xs max-lg:min-h-9" onClick={load}>
           Refresh
         </Button>
       </div>
@@ -62,7 +62,7 @@ export function ReplayPage() {
             <p className="p-4 text-sm text-muted">No hands yet. Run a live table first.</p>
           )
         ) : (
-          <ul className="divide-y divide-ink-line/40">
+          <ul className="divide-y divide-ink-line/65">
             {hands.map((h) => (
               <HandRow key={h.id} hand={h} onOpen={() => void open(h.id)} />
             ))}
@@ -97,6 +97,7 @@ function HandRow({ hand, onOpen }: { hand: HandSummary; onOpen: () => void }) {
       ? indexed
       : [indexed[winner]!, ...indexed.filter(({ i }) => i !== winner)].slice(0, 2)
   const extra = profiles.length - shown.length
+  const labels = hand.players.map((_, i) => seatDisplayName(hand.players, i))
   return (
     <li>
       <button
@@ -116,7 +117,7 @@ function HandRow({ hand, onOpen }: { hand: HandSummary; onOpen: () => void }) {
                   mood="calm"
                   accent={p.accent}
                   animal={p.animal}
-                  initial={p.display}
+                  initial={labels[i] ?? p.display}
                   size={26}
                   badge={false}
                 />
@@ -135,13 +136,13 @@ function HandRow({ hand, onOpen }: { hand: HandSummary; onOpen: () => void }) {
               Hand #{hand.hand_number}
             </span>
             <span className="min-w-0 truncate text-xs text-muted">
-              {profiles.map((p) => p.display).join(' vs ')}
+              {labels.join(' vs ')}
             </span>
           </div>
           <div className="truncate text-xs text-muted">
             {won > 0 ? (
               <>
-                <span className="text-brass-bright">{profiles[winner]?.display}</span> won{' '}
+                <span className="text-brass-bright">{labels[winner]}</span> won{' '}
                 <span className="font-mono text-cream">{won.toLocaleString()}</span>
                 <span className="text-muted"> ({(won / bb).toFixed(won % bb ? 1 : 0)} bb)</span>
               </>
@@ -150,9 +151,16 @@ function HandRow({ hand, onOpen }: { hand: HandSummary; onOpen: () => void }) {
             )}
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-[11px] text-muted">{timeAgo(hand.created_at)}</div>
-          <div className="font-mono text-[10px] text-muted">{hand.table_id}</div>
+        <div className="flex items-center gap-3 text-right" title={hand.table_id}>
+          <div>
+            <div className="text-[11px] text-muted">{timeAgo(hand.created_at)}</div>
+            <div className="font-mono text-[10px] text-muted">
+              {hand.players.length}-handed
+            </div>
+          </div>
+          <span className="hidden rounded-md border border-brass/35 px-2 py-1 text-[11px] font-semibold text-brass-bright transition group-hover:border-brass group-hover:bg-brass/10 sm:inline-block">
+            Replay →
+          </span>
         </div>
       </button>
     </li>

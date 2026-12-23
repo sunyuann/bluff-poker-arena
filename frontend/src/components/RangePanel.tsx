@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { profileForName } from '../characters'
+import { profileForName, seatDisplayName } from '../characters'
 import { GRID, GRID_LABELS, classCombos, classOfCards } from '../grid'
 import type { RangeView, TableViewState } from '../types'
 import { CharacterFace } from './CharacterFace'
@@ -76,8 +76,7 @@ export function RangePanel({
   }
   const range = state.ranges[seat] ?? null
   const mass = range?.mass.length ? range.mass : uniformMass()
-  const name = state.players[seat] ?? `Seat ${seat}`
-  const profile = profileForName(name)
+  const display = seatDisplayName(state.players, seat, humanSeat)
   const cards = state.holeCards[seat]
   const canSee = revealAll || humanSeat === seat
   const mine = canSee ? classOfCards(cards) : null
@@ -87,7 +86,8 @@ export function RangePanel({
     <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap gap-1">
         {live.map((s) => {
-          const p = profileForName(state.players[s] ?? '')
+          const p = profileForName(state.players[s] ?? '', humanSeat === s)
+          const label = seatDisplayName(state.players, s, humanSeat)
           const on = s === seat
           return (
             <button
@@ -104,10 +104,10 @@ export function RangePanel({
                 mood="calm"
                 accent={p.accent}
                 animal={p.animal}
-                initial={p.display}
+                initial={label}
                 size={16}
               />
-              {p.display}
+              {label}
             </button>
           )
         })}
@@ -116,7 +116,7 @@ export function RangePanel({
       <div className="min-w-0 space-y-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className="truncate font-display text-sm text-cream">
-            {seat === humanSeat ? 'How the table reads you' : `${profile.display}’s range`}
+            {seat === humanSeat ? 'How the table reads you' : `${display}’s range`}
           </span>
           <span className="shrink-0 font-mono text-[10px] text-muted">
             {range ? (CAUSE_LABEL[range.cause] ?? `after ${range.cause}`) : 'not acted yet'}

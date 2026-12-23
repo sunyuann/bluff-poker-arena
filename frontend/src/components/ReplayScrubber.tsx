@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { profileForName } from '../characters'
+import { seatDisplayName } from '../characters'
 import type { GameEvent, HandReplay } from '../types'
 import { replayToState } from '../tableReducer'
 import { HandTicker } from './HandTicker'
@@ -8,11 +8,7 @@ import { Button } from './ui'
 import { WatchRail } from './WatchRail'
 
 function eventLabel(e: GameEvent, players: string[]): string {
-  const who = (seat: unknown) => {
-    const i = Number(seat)
-    const name = players[i]
-    return name ? profileForName(name).display : `Seat ${i}`
-  }
+  const who = (seat: unknown) => seatDisplayName(players, Number(seat))
   switch (e.kind) {
     case 'hand_started':
       return `Hand #${e.hand_number}`
@@ -102,7 +98,7 @@ export function ReplayScrubber({
 
   const current = events[index]
   const label = current ? eventLabel(current, replay.hand.players) : '—'
-  const cast = replay.hand.players.map((n) => profileForName(n).display).join(' · ')
+  const cast = replay.hand.players.map((_, i) => seatDisplayName(replay.hand.players, i)).join(' · ')
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-2 lg:overflow-hidden">
@@ -111,7 +107,7 @@ export function ReplayScrubber({
           <button
             type="button"
             onClick={onBack}
-            className="text-[11px] uppercase tracking-[0.14em] text-muted transition hover:text-cream"
+            className="inline-flex min-h-8 items-center text-[11px] uppercase tracking-[0.14em] text-muted transition hover:text-cream"
           >
             ← All hands
           </button>
@@ -119,15 +115,15 @@ export function ReplayScrubber({
             <h2 className="font-display text-lg text-cream sm:text-xl">
               Hand #{replay.hand.hand_number}
             </h2>
-            <span className="truncate text-[11px] text-muted">
-              {replay.hand.table_id} · {cast}
+            <span className="truncate text-[11px] text-muted" title={replay.hand.table_id}>
+              {cast}
             </span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="ghost"
-            className="px-2.5 py-1.5 text-xs"
+            className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
             onClick={() => {
               setPlaying(false)
               setIndex(0)
@@ -137,20 +133,20 @@ export function ReplayScrubber({
           </Button>
           <Button
             variant="ghost"
-            className="px-2.5 py-1.5 text-xs"
+            className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
             onClick={() => setIndex((i) => Math.max(0, i - 1))}
           >
             Prev
           </Button>
           <Button
-            className="px-3 py-1.5 text-xs"
+            className="px-3 py-1.5 text-xs max-lg:min-h-9"
             onClick={() => setPlaying((p) => !p)}
           >
             {playing ? 'Pause' : 'Play'}
           </Button>
           <Button
             variant="ghost"
-            className="px-2.5 py-1.5 text-xs"
+            className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
             onClick={() => setIndex((i) => Math.min(events.length - 1, i + 1))}
           >
             Next
@@ -183,7 +179,7 @@ export function ReplayScrubber({
       <div className="grid min-h-0 flex-1 gap-2 lg:overflow-hidden lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-1 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <section className="flex min-h-0 min-w-0 flex-col gap-2 lg:overflow-hidden">
           <HandTicker state={state} compact />
-          <div className="h-[min(130vw,34rem)] shrink-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
+          <div className="h-[min(112vw,29rem)] shrink-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
             <PokerTable state={state} revealAll fill />
           </div>
         </section>

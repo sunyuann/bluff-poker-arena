@@ -185,9 +185,12 @@ def create_app(
     @app.get("/benchmark", response_model=BenchmarkStatus)
     def benchmark_status() -> BenchmarkStatus:
         job = app_state.benchmark
-        report = app_state.benchmark_report
-        if report is None and app_state.benchmark_path is not None:
-            report = load_report(app_state.benchmark_path)
+        report = (
+            load_report(app_state.benchmark_path)
+            if app_state.benchmark_path is not None and job.status != "running"
+            else app_state.benchmark_report
+        )
+        if report is not None:
             app_state.benchmark_report = report
         status = job.status
         if status == "idle" and report is not None:

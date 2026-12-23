@@ -52,7 +52,9 @@ export function Layout() {
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `rounded-md px-2 py-2.5 text-center text-xs transition sm:px-2.5 sm:py-1.5 sm:text-sm ${
+                  `rounded-md px-2 text-center text-xs transition sm:px-2.5 sm:py-1.5 sm:text-sm ${
+                    watch ? 'py-1.5' : 'py-2.5'
+                  } ${
                     isActive
                       ? 'bg-felt/35 text-cream'
                       : 'text-muted hover:bg-ink-soft/80 hover:text-cream'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { profileForName } from '../characters'
+import { profileForName, seatDisplayName } from '../characters'
 import { formatChips } from '../format'
 import { useTransient } from '../hooks/useTransient'
 import { MOOD_LABEL } from '../moods'
@@ -26,10 +26,11 @@ export function Seat({
   compact?: boolean
 }) {
   const name = state.players[seat] ?? `Seat ${seat}`
-  const profile = profileForName(name)
+  const isHero = humanSeat === seat
+  const profile = profileForName(name, isHero)
+  const display = seatDisplayName(state.players, seat, humanSeat)
   const stack = state.stacks[seat] ?? 0
   const folded = state.folded[seat]
-  const isHero = humanSeat === seat
   const mood = state.moods[seat] ?? 'calm'
   const lastAction = state.lastActions[seat]
   const showCards =
@@ -143,14 +144,14 @@ export function Seat({
           <button
             type="button"
             onClick={() => setDossier(true)}
-            className="shrink-0 rounded-full outline-none"
-            title={`${profile.display} dossier`}
+            className="-m-1 shrink-0 rounded-full p-1 outline-none"
+            title={`${display} dossier`}
           >
             <CharacterFace
               mood={toAct && mood !== 'mad' ? 'thinking' : mood}
               accent={profile.accent}
               animal={profile.animal}
-              initial={profile.display}
+              initial={display}
               size={compact ? 32 : 40}
             />
           </button>
@@ -168,8 +169,8 @@ export function Seat({
                   D
                 </span>
               ) : null}
-              <span className="truncate text-cream">{profile.display}</span>
-              {isHero && profile.display.toLowerCase() !== 'you' ? (
+              <span className="truncate text-cream">{display}</span>
+              {isHero && display.toLowerCase() !== 'you' ? (
                 <span className="text-brass">you</span>
               ) : null}
             </div>
@@ -204,12 +205,12 @@ export function Seat({
         </div>
 
         <div
-          className={`pointer-events-none absolute z-30 w-56 rounded-xl border border-brass/30 bg-ink/95 p-3 opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.55)] backdrop-blur-md transition duration-200 group-hover:pointer-events-auto group-hover:opacity-100 ${
+          className={`pointer-events-none absolute z-30 w-56 rounded-xl border border-brass/30 bg-ink/95 p-3 opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.55)] backdrop-blur-md transition duration-200 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 ${
             bottomHalf ? 'top-full mt-2' : 'bottom-full mb-2'
           } ${hoverSide === 'left' ? 'right-0' : 'left-0'}`}
         >
           <div className="flex items-baseline gap-2">
-            <div className="font-display text-sm text-cream">{profile.display}</div>
+            <div className="font-display text-sm text-cream">{display}</div>
             <span className="text-[10px] uppercase tracking-[0.12em] text-brass">{profile.trait}</span>
           </div>
           <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">

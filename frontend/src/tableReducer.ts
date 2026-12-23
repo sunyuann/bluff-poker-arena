@@ -1,3 +1,4 @@
+import { seatDisplayName } from './characters'
 import {
   emptyTableState,
   type AwaitingPayload,
@@ -23,7 +24,11 @@ function pushLog(state: TableViewState, text: string): HandLogLine[] {
 }
 
 function seatName(state: TableViewState, seat: number): string {
-  return state.players[seat] ?? `Seat ${seat}`
+  return seatDisplayName(state.players, seat, state.awaiting?.seat ?? null)
+}
+
+function isYou(who: string): boolean {
+  return who.toLowerCase() === 'you'
 }
 
 export function applyEvent(state: TableViewState, event: GameEvent): TableViewState {
@@ -63,13 +68,17 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       const lastActions = [...state.lastActions]
       const label = `${event.blind} ${amount}`
       lastActions[seat] = label
+      const who = seatName(state, seat)
       return {
         ...state,
         streetBets,
         stacks,
         pot: state.pot + amount,
         lastActions,
-        handLog: pushLog(state, `${seatName(state, seat)} posts ${label}`),
+        handLog: pushLog(
+          state,
+          `${who} ${isYou(who) ? 'post' : 'posts'} ${event.blind} ${amount.toLocaleString()}`,
+        ),
       }
     }
     case 'hole_cards_dealt': {
@@ -114,11 +123,31 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       stacks[seat] = Math.max(0, (stacks[seat] ?? 0) - added)
       if (event.action === 'fold') folded[seat] = true
       if (event.all_in) allIn[seat] = true
+      const total = Number(event.street_total)
       const label =
         event.action === 'bet' || event.action === 'raise'
-          ? `${event.action} ${event.street_total}`
+          ? `${event.action} ${total}`
           : String(event.action)
       lastActions[seat] = label
+      const who = seatName(state, seat)
+      const you = isYou(who)
+      const act = String(event.action)
+      const verb =
+        act === 'fold'
+          ? you
+            ? 'fold'
+            : 'folds'
+          : act === 'check'
+            ? you
+              ? 'check'
+              : 'checks'
+            : act === 'call'
+              ? `${you ? 'call' : 'calls'}${added > 0 ? ` ${added.toLocaleString()}` : ''}`
+              : act === 'bet'
+                ? `${you ? 'bet' : 'bets'} ${total.toLocaleString()}`
+                : act === 'raise'
+                  ? `${you ? 'raise' : 'raises'} to ${total.toLocaleString()}`
+                  : label
       let mood: SeatMood = state.moods[seat] === 'mad' ? 'mad' : 'calm'
       if (event.action === 'fold') mood = state.moods[seat] === 'mad' ? 'mad' : 'sad'
       else if (event.action === 'bet' || event.action === 'raise') mood = 'smug'
@@ -135,7 +164,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         street: String(event.street ?? state.street),
         toAct: null,
         awaiting: null,
-        handLog: pushLog(state, `${seatName(state, seat)} ${label}`),
+        handLog: pushLog(state, `${who} ${verb}${event.all_in ? ' (all-in)' : ''}`),
       }
     }
     case 'uncalled_bet_returned': {
@@ -149,13 +178,14 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       const seat = Number(event.seat)
       const holeCards = [...state.holeCards]
       holeCards[seat] = (event.cards as string[]) ?? holeCards[seat]
+      const who = seatName(state, seat)
       return {
         ...state,
         holeCards,
         street: 'showdown',
         handLog: pushLog(
           state,
-          `${seatName(state, seat)} shows ${(event.cards as string[])?.join(' ') ?? 'cards'}`,
+          `${who} ${isYou(who) ? 'show' : 'shows'} ${(event.cards as string[])?.join(' ') ?? 'cards'}`,
         ),
       }
     }
@@ -176,12 +206,14 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         moods = withMood({ ...state, moods }, seat, 'sad')
       })
       const winnerNames = winners.map((s) => seatName(state, s)).join(', ')
+      const amt = event.amount != null ? Number(event.amount).toLocaleString() : 'pot'
+      const winVerb = winners.length === 1 && !isYou(winnerNames) ? 'wins' : 'win'
       return {
         ...state,
         stacks,
         moods,
         pot: 0,
-        handLog: pushLog(state, `${winnerNames} wins ${event.amount ?? 'pot'}`),
+        handLog: pushLog(state, `${winnerNames} ${winVerb} ${amt}`),
       }
     }
     case 'hand_ended': {
@@ -295,7 +327,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
           {
             id: nextId(),
             seat,
-            name: state.players[seat] ?? `Seat ${seat}`,
+            name: seatName(state, seat),
             text: String(event.text),
             at: Date.now(),
           },
@@ -311,7 +343,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
           {
             id: nextId(),
             seat,
-            name: state.players[seat] ?? `Seat ${seat}`,
+            name: seatName(state, seat),
             text: String(event.text),
             at: Date.now(),
           },
@@ -328,7 +360,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
           {
             id: nextId(),
             seat,
-            name: state.players[seat] ?? `Seat ${seat}`,
+            name: seatName(state, seat),
             text: `goes on tilt (${event.hands_remaining} hands, lost ${event.loss_bb} BB)`,
             at: Date.now(),
           },
@@ -338,7 +370,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
           {
             id: nextId(),
             seat,
-            name: state.players[seat] ?? `Seat ${seat}`,
+            name: seatName(state, seat),
             text: `TILT for ${event.hands_remaining} hands after a ${event.loss_bb} BB loss`,
             at: Date.now(),
           },
@@ -354,7 +386,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
           {
             id: nextId(),
             seat,
-            name: state.players[seat] ?? `Seat ${seat}`,
+            name: seatName(state, seat),
             text: `corrected: ${event.requested} → ${event.applied} (${event.reason})`,
             at: Date.now(),
           },

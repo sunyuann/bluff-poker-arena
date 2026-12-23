@@ -1,4 +1,4 @@
-import { profileForName } from '../characters'
+import { profileForName, seatDisplayName } from '../characters'
 import type { DecisionInsightView, TableViewState } from '../types'
 import { CharacterFace } from './CharacterFace'
 import { StrategyHeat } from './StrategyHeat'
@@ -165,6 +165,7 @@ export function DecisionLab({
 
   const name = state.players[insight.seat] ?? `Seat ${insight.seat}`
   const profile = profileForName(name)
+  const display = seatDisplayName(state.players, insight.seat)
   const actionLabel =
     insight.action === 'bet' || insight.action === 'raise'
       ? `${insight.action} ${insight.amount}`
@@ -187,11 +188,11 @@ export function DecisionLab({
           mood="thinking"
           accent={profile.accent}
           animal={profile.animal}
-          initial={profile.display}
+          initial={display}
           size={32}
         />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-sm text-cream">{profile.display}</div>
+          <div className="truncate font-display text-sm text-cream">{display}</div>
           <div className="truncate text-[10px] uppercase tracking-[0.12em] text-muted">
             {TAG_LABEL[insight.tag] ?? insight.tag} · {insight.street}
           </div>

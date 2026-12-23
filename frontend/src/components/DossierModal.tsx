@@ -53,7 +53,7 @@ export function DossierModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md px-2 py-1 text-xs text-muted transition hover:text-cream"
+            className="-mr-2 -mt-1 inline-flex min-h-9 items-center rounded-md px-2.5 text-xs text-muted transition hover:text-cream"
           >
             Close
           </button>

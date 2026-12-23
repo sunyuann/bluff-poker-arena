@@ -1,3 +1,4 @@
+import { seatDisplayName } from '../characters'
 import type { TableViewState } from '../types'
 
 /** Compact status strip for the watch dashboard. */
@@ -48,7 +49,7 @@ export function HandTicker({
       {state.toAct != null && (
         <div className="animate-fade-up font-semibold text-cream">
           <span className="text-[10px] uppercase tracking-[0.14em] text-muted">To act</span>{' '}
-          {state.players[state.toAct] ?? `Seat ${state.toAct}`}
+          {seatDisplayName(state.players, state.toAct, state.awaiting?.seat ?? null)}
         </div>
       )}
       {compact && latest ? (

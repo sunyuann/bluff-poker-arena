@@ -63,6 +63,7 @@ export function Leaderboard({ rows }: { rows: LeaderboardEntry[] }) {
     )
   }
   const board = aggregate(rows)
+  const anyFixes = board.some((r) => r.fixes > 0)
 
   const sm = 'hidden sm:table-cell'
   const md = 'hidden md:table-cell'
@@ -88,13 +89,15 @@ export function Leaderboard({ rows }: { rows: LeaderboardEntry[] }) {
             <th className={`${md} py-2 pr-3 text-right font-medium`}>Bluff</th>
             <th className={`${md} py-2 pr-3 text-right font-medium`}>Tilt</th>
             <th className={`${sm} py-2 pr-3 text-right font-medium`}>Net chips</th>
-            <th className="py-2 text-right font-medium md:pr-3">Hands</th>
-            <th
-              className={`${md} py-2 text-right font-medium`}
-              title="Illegal actions the engine corrected"
-            >
-              Fixes
-            </th>
+            <th className={`py-2 text-right font-medium ${anyFixes ? 'md:pr-3' : ''}`}>Hands</th>
+            {anyFixes ? (
+              <th
+                className={`${md} py-2 text-right font-medium`}
+                title="Illegal actions the engine corrected"
+              >
+                Fixes
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -104,9 +107,7 @@ export function Leaderboard({ rows }: { rows: LeaderboardEntry[] }) {
             return (
               <tr
                 key={row.key}
-                className={`animate-fade-up border-b border-ink-line/50 transition hover:bg-ink-soft/50 ${
-                  thin ? 'opacity-50' : ''
-                }`}
+                className="animate-fade-up border-b border-ink-line/50 transition hover:bg-ink-soft/50"
                 style={{ animationDelay: `${i * 40}ms` }}
               >
                 <td className="py-2.5 pr-3 font-mono text-muted">{thin ? '—' : i + 1}</td>
@@ -121,15 +122,25 @@ export function Leaderboard({ rows }: { rows: LeaderboardEntry[] }) {
                     />
                     <div className="min-w-0">
                       <div className="font-semibold text-cream">{row.name}</div>
-                      <div className="text-[10px] uppercase tracking-[0.12em] text-muted">
-                        {profile.trait}
-                        {row.seats > 1 ? ` · ${row.seats} seats` : ''}
-                        {thin ? ' · small sample' : ''}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted">
+                        <span>
+                          {profile.trait}
+                          {row.seats > 1 ? ` · ${row.seats} seats` : ''}
+                        </span>
+                        {thin ? (
+                          <span className="rounded border border-ink-line px-1.5 py-px text-[9px] tracking-[0.1em] text-muted">
+                            small sample
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td className={`${num} ${row.bb100 >= 0 ? 'text-brass-bright' : 'text-danger'}`}>
+                <td
+                  className={`${num} ${
+                    thin ? 'text-muted' : row.bb100 >= 0 ? 'text-brass-bright' : 'text-danger'
+                  }`}
+                >
                   {row.bb100 >= 0 ? '+' : ''}
                   {row.bb100.toLocaleString(undefined, {
                     minimumFractionDigits: 1,
@@ -141,12 +152,18 @@ export function Leaderboard({ rows }: { rows: LeaderboardEntry[] }) {
                 <td className={`${md} ${num} text-muted`}>{row.bluff.toFixed(0)}%</td>
                 <td className={`${md} ${num} text-muted`}>{row.tilt}</td>
                 <td className={`${sm} ${num} text-cream`}>{row.net.toLocaleString()}</td>
-                <td className="py-2.5 text-right font-mono tabular-nums text-muted md:pr-3">
+                <td
+                  className={`py-2.5 text-right font-mono tabular-nums text-muted ${
+                    anyFixes ? 'md:pr-3' : ''
+                  }`}
+                >
                   {row.hands.toLocaleString()}
                 </td>
-                <td className={`${md} py-2.5 text-right font-mono tabular-nums text-muted`}>
-                  {row.fixes}
-                </td>
+                {anyFixes ? (
+                  <td className={`${md} py-2.5 text-right font-mono tabular-nums text-muted`}>
+                    {row.fixes}
+                  </td>
+                ) : null}
               </tr>
             )
           })}

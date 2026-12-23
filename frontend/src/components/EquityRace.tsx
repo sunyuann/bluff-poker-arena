@@ -1,4 +1,4 @@
-import { profileForName } from '../characters'
+import { profileForName, seatDisplayName } from '../characters'
 import type { TableViewState } from '../types'
 
 export function EquityRace({
@@ -15,8 +15,9 @@ export function EquityRace({
     .map((name, seat) => ({
       seat,
       name,
+      display: seatDisplayName(state.players, seat, humanSeat),
       eq: state.liveEquities[seat],
-      profile: profileForName(name),
+      profile: profileForName(name, humanSeat === seat),
     }))
     .filter((r) => r.eq != null && (!hideOthers || r.seat === humanSeat))
     .sort((a, b) => (b.eq ?? 0) - (a.eq ?? 0))
@@ -45,7 +46,7 @@ export function EquityRace({
       </div>
       {rows.map((r) => (
         <div key={r.seat} className="grid min-w-0 grid-cols-[4.5rem_1fr_2.25rem] items-center gap-1.5">
-          <span className="truncate text-[11px] text-cream">{r.profile.display}</span>
+          <span className="truncate text-[11px] text-cream">{r.display}</span>
           <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-ink-soft">
             <div
               className="h-full rounded-full transition-[width] duration-500"

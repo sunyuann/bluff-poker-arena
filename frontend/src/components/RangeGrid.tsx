@@ -1,5 +1,18 @@
 import { GRID, GRID_LABELS, classCombos } from '../grid'
 
+/** Pure black or white, whichever gives higher WCAG contrast on this cell fill. */
+function cellLabelColor(alpha: number): string {
+  const r = 20 * (1 - alpha) + 224 * alpha
+  const g = 28 * (1 - alpha) + 195 * alpha
+  const b = 46 * (1 - alpha) + 122 * alpha
+  const lin = (v: number) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000' : '#fff'
+}
+
 /**
  * 13×13 starting-hand grid. Pairs run down the diagonal, suited hands sit above
  * it and offsuit below. Brightness shows how much of a player's inferred range
@@ -47,8 +60,9 @@ export function RangeGrid({
             />
             <span
               className={`relative font-mono text-[8px] leading-none sm:text-[9px] ${
-                alpha > 0.52 ? 'text-ink' : 'text-cream'
-              } ${isHit ? 'font-bold' : ''}`}
+                isHit ? 'font-bold' : ''
+              }`}
+              style={{ color: cellLabelColor(alpha) }}
             >
               {label}
             </span>

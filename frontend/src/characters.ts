@@ -50,7 +50,11 @@ export const CHARACTERS: Record<string, CharacterProfile> = {
     bio: 'Patient and judgemental. Waits for nuts, rarely bluffs, and sighs when you limp.',
     tells: 'Tight · Slow-plays monsters · Dry one-liners',
     accent: '#6b8cae',
-    quotes: ['Discretion is the better part of valour.', 'As expected.', 'Statistically improbable. Annoying.'],
+    quotes: [
+      'Discretion is the better part of valour.',
+      'As expected.',
+      'Statistically improbable. Annoying.',
+    ],
   },
   kai: {
     id: 'kai',
@@ -71,8 +75,8 @@ export const CHARACTERS: Record<string, CharacterProfile> = {
     trait: 'Mixes',
     role: 'CFR brain',
     tagline: 'Solved the homework. Still folding Jacks.',
-    bio: 'Trained with external-sampling MCCFR on abstract Hold’em, and re-solves every heads-up river live with CFR+. Quiet, balanced, slightly smug about frequencies.',
-    tells: 'Mixed strategies · Few words · Rarely tilted',
+    bio: 'Trained with external-sampling MCCFR on abstract Hold’em, re-solves every heads-up river live with CFR+, and tracks each opponent’s habits to exploit them.',
+    tells: 'Learns opponents · Mixed strategies · Live river solves',
     accent: '#c4783a',
     quotes: ['…', 'Frequencies checked.', 'As the average strategy suggests.'],
   },
@@ -140,33 +144,61 @@ const FALLBACK: CharacterProfile = {
   quotes: [],
 }
 
-export function profileForName(name: string): CharacterProfile {
-  const lower = name.toLowerCase()
+function humanProfile(name: string): CharacterProfile {
+  return {
+    id: 'human',
+    display: name.replace(/^dog-?/i, '').trim() || 'You',
+    animal: 'dog',
+    trait: 'Human',
+    role: 'The human',
+    tagline: 'Trying not to get owned by wildlife.',
+    bio: 'That’s you. Illegal clicks get corrected — same rules as the bots.',
+    tells: 'Whatever you click',
+    accent: '#c4a35a',
+    quotes: ['Click fold.', 'Hero call incoming.', 'Don’t tilt.'],
+  }
+}
+
+function matchesToken(lower: string, token: string): boolean {
+  if (lower === token) return true
+  if (!lower.startsWith(token)) return false
+  const next = lower[token.length]
+  return next === '-' || next === '_' || next === ' ' || (next >= '0' && next <= '9')
+}
+
+export function profileForName(name: string, isHuman = false): CharacterProfile {
+  const trimmed = name.trim()
+  if (isHuman) return humanProfile(trimmed || 'You')
+  const lower = trimmed.toLowerCase()
+  if (!lower) return FALLBACK
   for (const key of Object.keys(CHARACTERS)) {
-    if (lower === key || lower.startsWith(`${key}-`) || lower.startsWith(key)) {
-      return CHARACTERS[key]!
-    }
+    if (matchesToken(lower, key)) return CHARACTERS[key]!
   }
   for (const [alias, id] of Object.entries(ALIASES)) {
-    if (lower === alias || lower.startsWith(`${alias}-`) || lower.startsWith(alias)) {
-      return CHARACTERS[id]!
-    }
+    if (matchesToken(lower, alias)) return CHARACTERS[id]!
   }
-  if (lower.includes('you') || lower === 'hero' || lower.startsWith('dog')) {
-    return {
-      id: 'human',
-      display: name.replace(/^dog-?/i, '') || 'You',
-      animal: 'dog',
-      trait: 'Human',
-      role: 'The human',
-      tagline: 'Trying not to get owned by wildlife.',
-      bio: 'That’s you. Illegal clicks get corrected — same rules as the bots.',
-      tells: 'Whatever you click',
-      accent: '#c4a35a',
-      quotes: ['Click fold.', 'Hero call incoming.', 'Don’t tilt.'],
+  if (matchesToken(lower, 'seat')) return { ...FALLBACK, display: trimmed }
+  return humanProfile(trimmed)
+}
+
+/** Clean table name for a seat ("Bull", "You"), numbering only if two seats share a mascot. */
+export function seatDisplayName(
+  players: string[],
+  seat: number,
+  humanSeat: number | null = null,
+): string {
+  const raw = players[seat]
+  if (!raw) return `Seat ${seat + 1}`
+  const base = profileForName(raw, humanSeat === seat).display
+  let total = 0
+  let ord = 0
+  players.forEach((p, i) => {
+    if (profileForName(p, humanSeat === i).display === base) {
+      total += 1
+      if (i <= seat) ord = total
     }
-  }
-  return { ...FALLBACK, display: name }
+  })
+  return total > 1 ? `${base} ${ord}` : base
 }
 
 export function profileForId(id: string): CharacterProfile {

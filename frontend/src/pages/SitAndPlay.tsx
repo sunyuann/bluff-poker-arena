@@ -142,26 +142,36 @@ export function SitAndPlay() {
           connected={connected}
           detail={
             table
-              ? `${table.table_id}${table.running ? ' · dealing' : ' · connecting'}`
+              ? table.running
+                ? `hand ${state.handNumber || '—'}${state.awaiting ? ' · your turn' : ''}`
+                : 'connecting'
               : undefined
           }
         />
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           {table ? (
             <>
-              <Button variant="ghost" className="px-2.5 py-1.5 text-xs" disabled={busy} onClick={() => void leave()}>
+              <Button
+                variant="ghost"
+                className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
+                disabled={busy}
+                onClick={() => void leave()}
+              >
                 Leave
               </Button>
               <Button
                 variant="ghost"
-                className="px-2.5 py-1.5 text-xs"
+                className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
                 onClick={() => setSetupOpen((v) => !v)}
               >
                 {setupOpen ? 'Hide setup' : 'Setup'}
               </Button>
             </>
           ) : (
-            <Button className="px-2.5 py-1.5 text-xs" onClick={() => setSetupOpen(true)}>
+            <Button
+              className="px-2.5 py-1.5 text-xs max-lg:min-h-9"
+              onClick={() => setSetupOpen(true)}
+            >
               Take a seat
             </Button>
           )}
@@ -173,7 +183,7 @@ export function SitAndPlay() {
       <div className="grid min-h-0 flex-1 gap-2 lg:overflow-hidden lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-1 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <section className="flex min-h-0 min-w-0 flex-col gap-2 lg:overflow-hidden">
           <HandTicker state={state} compact />
-          <div className="h-[min(130vw,34rem)] shrink-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
+          <div className="h-[20.5rem] shrink-0 overflow-hidden sm:h-[27rem] lg:h-auto lg:min-h-0 lg:flex-1">
             <PokerTable
               state={state}
               revealAll={false}
@@ -219,7 +229,7 @@ export function SitAndPlay() {
               {table ? (
                 <button
                   type="button"
-                  className="text-xs text-muted hover:text-cream"
+                  className="-mr-2 inline-flex min-h-9 items-center rounded-md px-2 text-xs text-muted hover:text-cream"
                   onClick={() => setSetupOpen(false)}
                 >
                   Close

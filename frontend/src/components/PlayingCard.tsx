@@ -7,9 +7,9 @@ const SUIT_GLYPH: Record<string, string> = {
 
 const SUIT_COLOR: Record<string, string> = {
   s: 'text-ink',
-  h: 'text-[#a62d2d]',
-  d: 'text-[#27508a]',
-  c: 'text-[#1d6444]',
+  h: 'text-[#992626]',
+  d: 'text-[#21477a]',
+  c: 'text-[#18573b]',
 }
 
 function parseCard(code: string): { rank: string; suit: string } {

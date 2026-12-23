@@ -117,20 +117,25 @@ function Matrix({ report }: { report: BenchmarkReport }) {
                 return (
                   <td
                     key={col}
-                    className="rounded py-1.5 font-mono tabular-nums text-cream"
+                    className={`rounded py-1.5 font-mono tabular-nums ${
+                      c.sig ? 'text-cream' : 'text-muted'
+                    }`}
                     style={{
-                      backgroundColor: `rgba(${tone},${(0.08 + 0.5 * strength).toFixed(2)})`,
-                      opacity: c.sig ? 1 : 0.6,
+                      backgroundColor: c.sig
+                        ? `rgba(${tone},${(0.12 + 0.48 * strength).toFixed(2)})`
+                        : 'rgba(36,48,73,0.35)',
                     }}
                     title={`${c.bb >= 0 ? '+' : ''}${c.bb.toFixed(1)} ± ${c.ci.toFixed(1)} bb/100${
-                      c.sig ? '' : ' (not significant)'
+                      c.sig ? '' : ' (within margin of error)'
                     }`}
                   >
                     <div>
                       {c.bb >= 0 ? '+' : ''}
                       {Math.round(c.bb)}
                     </div>
-                    <div className="text-[10px] text-cream">±{Math.round(c.ci)}</div>
+                    <div className={`text-[10px] ${c.sig ? 'text-cream' : 'text-muted'}`}>
+                      ±{Math.round(c.ci)}
+                    </div>
                   </td>
                 )
               })}

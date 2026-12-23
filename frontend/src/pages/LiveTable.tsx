@@ -258,7 +258,7 @@ export function LiveTable() {
       <div className="grid min-h-0 flex-1 gap-2 lg:overflow-hidden lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-1 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <section className="flex min-h-0 min-w-0 flex-col gap-2 lg:overflow-hidden">
           <HandTicker state={state} compact />
-          <div className="h-[min(130vw,34rem)] shrink-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
+          <div className="h-[min(112vw,29rem)] shrink-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
             <PokerTable state={state} revealAll fill humanSeat={table?.human_seat ?? null} />
           </div>
         </section>
@@ -285,7 +285,7 @@ export function LiveTable() {
               {running || table ? (
                 <button
                   type="button"
-                  className="text-xs text-muted hover:text-cream"
+                  className="-mr-2 inline-flex min-h-9 items-center rounded-md px-2 text-xs text-muted hover:text-cream"
                   onClick={() => setSetupOpen(false)}
                 >
                   Close

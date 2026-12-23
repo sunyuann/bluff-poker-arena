@@ -330,12 +330,12 @@
 
 @keyframes fold-away {
   0% {
-    opacity: 1;
+    filter: grayscale(0);
     transform: scale(1) rotate(0deg);
   }
   100% {
-    opacity: 0.28;
-    transform: scale(0.88) rotate(-8deg) translateY(6px);
+    filter: grayscale(1);
+    transform: scale(0.88) rotate(-7deg) translateY(5px);
   }
 }
 
@@ -569,12 +569,11 @@
 }
 
 .seat-dim {
-  /* Still readable: you need the stacks and bets while you decide. */
-  opacity: 0.78;
-  filter: saturate(0.85);
-  transform: scale(0.98);
+  /* Full contrast so cards, stacks, and bets stay razor-sharp while you decide. */
+  opacity: 1;
+  filter: saturate(0.88);
+  transform: scale(0.97);
   transition:
-    opacity 0.35s ease,
     filter 0.35s ease,
     transform 0.35s ease;
 }

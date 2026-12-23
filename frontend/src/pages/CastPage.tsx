@@ -91,6 +91,14 @@ export function CastPage() {
                   ))}
                 </ul>
               )}
+              {id === 'professor' && (
+                <Link
+                  to="/cfr"
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brass-bright transition hover:text-cream"
+                >
+                  Inside Fox’s brain →
+                </Link>
+              )}
             </article>
           )
         })}

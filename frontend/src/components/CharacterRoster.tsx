@@ -42,7 +42,7 @@ export function CharacterRoster({
               </div>
               <div className="text-[11px] text-muted">{profile.role}</div>
               <p className="mt-1 text-xs leading-relaxed text-brass-bright">{profile.tagline}</p>
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted/80">{profile.bio}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{profile.bio}</p>
               <div className="mt-2 flex flex-wrap gap-2 text-[10px] uppercase tracking-wider text-muted">
                 <span className="rounded-md border border-ink-line/70 px-1.5 py-0.5 capitalize text-cream/80">
                   {MOOD_LABEL[mood]}
