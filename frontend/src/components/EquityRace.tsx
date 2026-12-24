@@ -1,5 +1,6 @@
 import { profileForName, seatDisplayName } from '../characters'
 import type { TableViewState } from '../types'
+import { EquityChart } from './EquityChart'
 
 export function EquityRace({
   state,
@@ -25,7 +26,7 @@ export function EquityRace({
   if (!rows.length) {
     return (
       <p className="text-[11px] leading-relaxed text-muted">
-        Win shares vs the other live holes show here after the deal.
+        Win probabilities against the other live hands show here after the deal.
       </p>
     )
   }
@@ -36,7 +37,7 @@ export function EquityRace({
   return (
     <div className="min-w-0 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-[10px] uppercase tracking-[0.14em] text-muted">Win share</div>
+        <div className="text-[10px] uppercase tracking-[0.14em] text-muted">Win probability</div>
         {note ? (
           <div className="font-mono text-[10px] text-brass">
             {note}
@@ -44,9 +45,24 @@ export function EquityRace({
           </div>
         ) : null}
       </div>
+      <EquityChart
+        curve={state.equityCurve}
+        players={state.players}
+        humanSeat={humanSeat}
+        onlySeat={hideOthers ? humanSeat : null}
+      />
       {rows.map((r) => (
-        <div key={r.seat} className="grid min-w-0 grid-cols-[4.5rem_1fr_2.25rem] items-center gap-1.5">
-          <span className="truncate text-[11px] text-cream">{r.display}</span>
+        <div
+          key={r.seat}
+          className="grid min-w-0 grid-cols-[4.5rem_1fr_2.25rem] items-center gap-1.5"
+        >
+          <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-cream">
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{ background: r.profile.accent }}
+            />
+            <span className="truncate">{r.display}</span>
+          </span>
           <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-ink-soft">
             <div
               className="h-full rounded-full transition-[width] duration-500"

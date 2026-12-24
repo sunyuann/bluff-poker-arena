@@ -111,32 +111,31 @@ export function Seat({
   if (pulse.stack !== stack) setPulse({ stack, count: pulse.count + 1 })
   const stackPulse = pulse.count
 
+  // Dealt one card at a time around the table, starting left of the button,
+  // each flying in from the middle. Keys stay put so a showdown reveal flips
+  // the same card over instead of swapping it.
+  const n = state.players.length || 1
+  const dealOrder = (seat - state.button - 1 + n * 2) % n
+  const dealFrom = { x: 50 - x, y: 50 - y }
+  const shown = showCards ? state.holeCards[seat]! : faceDown ? [undefined, undefined] : []
+  const win = state.showdown
   const holeCards = (
     <div
       className={`flex gap-0.5 transition duration-300 ${
         folded ? 'animate-fold-away grayscale' : ''
       }`}
     >
-      {showCards &&
-        state.holeCards[seat]!.map((c, i) => (
-          <PlayingCard key={`${state.handNumber}-${c}-${i}`} code={c} delayMs={i * 70} small />
-        ))}
-      {faceDown && (
-        <>
-          <PlayingCard
-            key={`fd-${state.handNumber}-${seat}-0`}
-            faceDown
-            delayMs={seat * 40}
-            small
-          />
-          <PlayingCard
-            key={`fd-${state.handNumber}-${seat}-1`}
-            faceDown
-            delayMs={seat * 40 + 55}
-            small
-          />
-        </>
-      )}
+      {shown.map((c, i) => (
+        <PlayingCard
+          key={`${state.handNumber}-${seat}-${i}`}
+          code={c}
+          faceDown={!c}
+          delayMs={(i * n + dealOrder) * 90}
+          dealFrom={dealFrom}
+          spotlight={win && c ? (win.cards.includes(c) ? 'win' : 'dim') : null}
+          small
+        />
+      ))}
     </div>
   )
 

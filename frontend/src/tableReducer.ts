@@ -194,10 +194,17 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       const seat = Number(event.seat)
       const holeCards = [...state.holeCards]
       holeCards[seat] = (event.cards as string[]) ?? holeCards[seat]
+      const bestFive = [...state.bestFive]
+      const best = event.best as string[] | undefined
+      bestFive[seat] = best?.length ? best : null
+      const handNames = [...state.handNames]
+      handNames[seat] = typeof event.description === 'string' ? event.description : null
       const who = seatName(state, seat)
       return {
         ...state,
         holeCards,
+        bestFive,
+        handNames,
         street: 'showdown',
         handLog: pushLog(
           state,
@@ -224,10 +231,22 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       const winnerNames = winners.map((s) => seatName(state, s)).join(', ')
       const amt = event.amount != null ? Number(event.amount).toLocaleString() : 'pot'
       const winVerb = winners.length === 1 && !isYou(winnerNames) ? 'wins' : 'win'
+      // Side pots keep the main pot's moment; uncontested pots have no hand to show.
+      const contested = winners.some((s) => state.bestFive[s])
+      const showdown =
+        Number(event.pot_index) === 0 && contested
+          ? {
+              winners,
+              cards: [...new Set(winners.flatMap((s) => state.bestFive[s] ?? []))],
+              description: String(event.description ?? state.handNames[winners[0]] ?? ''),
+              amount: Number(event.amount) || 0,
+            }
+          : state.showdown
       return {
         ...state,
         stacks,
         moods,
+        showdown,
         pot: 0,
         handLog: pushLog(state, `${winnerNames} ${winVerb} ${amt}`),
       }
@@ -311,10 +330,16 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         samples: Number(event.samples) || 0,
         exact: Boolean(event.exact),
       }
-      const curve = [...state.equityCurve]
-      const last = curve[curve.length - 1]
-      if (last && last.street === snap.street) curve[curve.length - 1] = snap
-      else curve.push(snap)
+      // One point per change, so the win-probability chart moves action by action.
+      const last = state.equityCurve[state.equityCurve.length - 1]
+      const same =
+        last &&
+        last.street === snap.street &&
+        last.seats.join() === seats.join() &&
+        last.equities.every((e, i) => Math.abs(e - (shares[i] ?? 0)) < 0.005)
+      const curve = same
+        ? [...state.equityCurve.slice(0, -1), snap]
+        : [...state.equityCurve, snap].slice(-60)
       return { ...state, liveEquities, equityCurve: curve }
     }
     case 'range_update': {

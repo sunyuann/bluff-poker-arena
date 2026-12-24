@@ -89,10 +89,9 @@ def event_from_dict(data: dict[str, Any]) -> Event:
         kwargs["cards"] = tuple(
             Card.from_str(c) if isinstance(c, str) else c for c in kwargs["cards"]
         )
-    if "board" in kwargs and kwargs["board"] is not None:
-        kwargs["board"] = tuple(
-            Card.from_str(c) if isinstance(c, str) else c for c in kwargs["board"]
-        )
+    for key in ("board", "best"):
+        if key in kwargs and kwargs[key] is not None:
+            kwargs[key] = tuple(Card.from_str(c) if isinstance(c, str) else c for c in kwargs[key])
     if "street" in kwargs and isinstance(kwargs["street"], str):
         kwargs["street"] = Street[kwargs["street"].upper()]
     # PlayerActed uses ActionType; DecisionInsight keeps a plain string label.

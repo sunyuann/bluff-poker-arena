@@ -95,6 +95,7 @@ class ShowdownRevealed(Event):
     cards: tuple[Card, ...]
     hand_value: int
     description: str
+    best: tuple[Card, ...] = ()  # the five cards (hole + board) that make the hand
 
 
 @dataclass(frozen=True, slots=True)

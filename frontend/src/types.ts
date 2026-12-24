@@ -128,6 +128,19 @@ export interface TableViewState {
   equityCurve: EquitySnapshot[]
   /** Public-information posterior range per seat (null until it acts). */
   ranges: (RangeView | null)[]
+  /** At showdown: the five cards making each revealed hand, and its name. */
+  bestFive: (string[] | null)[]
+  handNames: (string | null)[]
+  /** The main pot's winning moment, once a contested showdown is decided. */
+  showdown: ShowdownMoment | null
+}
+
+export interface ShowdownMoment {
+  winners: number[]
+  /** Union of the winners' best five cards: what lights up on the felt. */
+  cards: string[]
+  description: string
+  amount: number
 }
 
 export interface RangeView {
@@ -336,5 +349,8 @@ export function emptyTableState(players: string[] = [], stacks: number[] = []): 
     liveEquities: Array(n).fill(null),
     equityCurve: [],
     ranges: Array(n).fill(null),
+    bestFive: Array(n).fill(null),
+    handNames: Array(n).fill(null),
+    showdown: null,
   }
 }

@@ -50,7 +50,7 @@ from dataclasses import dataclass
 
 from backend.engine.actions import Action, ActionType, IllegalActionError, LegalActions
 from backend.engine.cards import Card, Deck
-from backend.engine.evaluator import describe, evaluate
+from backend.engine.evaluator import best_five, describe, evaluate
 from backend.engine.events import (
     BlindPosted,
     Event,
@@ -479,9 +479,12 @@ class GameState:
         values: dict[int, int] = {}
         for seat in self._in_position_order(p.seat for p in self.players if p.is_live):
             player = self.players[seat]
-            value = evaluate((*player.hole_cards, *self.board))
+            seven = (*player.hole_cards, *self.board)
+            value = evaluate(seven)
             values[seat] = value
-            events.append(ShowdownRevealed(seat, player.hole_cards, value, describe(value)))
+            events.append(
+                ShowdownRevealed(seat, player.hole_cards, value, describe(value), best_five(seven))
+            )
 
         contributions = {p.seat: p.total_bet for p in self.players}
         for index, pot in enumerate(compute_pots(contributions, values.keys())):

@@ -15,6 +15,7 @@ import pytest
 from backend.engine.cards import FULL_DECK, Card, parse_cards
 from backend.engine.evaluator import (
     HandCategory,
+    best_five,
     category_of,
     describe,
     evaluate,
@@ -219,6 +220,33 @@ def test_identical_strength_ties() -> None:
     # Board plays for both players: the hole cards do not improve a board straight.
     board = "5c 6d 7h 8s 9c"
     assert value(f"{board} 2c 2d") == value(f"{board} 3h 4s")
+
+
+@pytest.mark.parametrize(
+    ("seven", "five"),
+    [
+        ("Ah Kh 2h 7h 9h Qc Qd", "Ah Kh 2h 7h 9h"),  # flush beats the pair of queens
+        ("Kc Kd 4h Ks 4c 9d 2s", "Kc Kd 4h Ks 4c"),  # full house drops the junk
+        ("2c 3d 5c 6d 7h 8s 9c", "5c 6d 7h 8s 9c"),  # board straight plays
+        ("Ac 2d 3h 4s 5c Kd Qh", "Ac 2d 3h 4s 5c"),  # wheel uses the ace low
+        ("7c 7d 7h 7s Kc Kd 2h", "7c 7d 7h 7s Kc"),  # quads keep the top kicker
+    ],
+)
+def test_best_five_picks_the_cards_that_make_the_hand(seven: str, five: str) -> None:
+    cards = parse_cards(seven)
+    best = best_five(cards)
+    assert set(best) == set(parse_cards(five))
+    assert evaluate(best) == evaluate(cards)
+
+
+def test_best_five_matches_evaluate_on_random_hands() -> None:
+    rng = random.Random(7)
+    for _ in range(300):
+        cards = rng.sample(FULL_DECK, 7)
+        best = best_five(cards)
+        assert len(best) == 5
+        assert set(best) <= set(cards)
+        assert evaluate(best) == evaluate(cards)
 
 
 def test_evaluate_hand_validates_input() -> None:

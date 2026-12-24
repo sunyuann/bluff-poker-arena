@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from enum import IntEnum
+from itertools import combinations
 from typing import Final
 
 from backend.engine.cards import Card
@@ -163,6 +164,19 @@ def evaluate(cards: Sequence[int]) -> int:
         value = _evaluate_rank_key(rank_key)
         _NON_FLUSH_CACHE[rank_key] = value
     return value
+
+
+def best_five(cards: Sequence[Card]) -> tuple[Card, ...]:
+    """The five cards that make the best hand, in the order they were given.
+
+    Brute force over the (at most 21) five-card subsets; meant for showdown
+    display, not hot loops. Ties between equal subsets keep the first one.
+    """
+    target = evaluate(cards)
+    for combo in combinations(cards, 5):
+        if evaluate(combo) == target:
+            return combo
+    raise AssertionError("unreachable: some 5-card subset has the best value")
 
 
 def evaluate_hand(cards: Sequence[Card]) -> int:

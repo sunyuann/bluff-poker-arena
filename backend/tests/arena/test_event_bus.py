@@ -13,6 +13,7 @@ from backend.engine.events import (
     HandStarted,
     HoleCardsDealt,
     PlayerActed,
+    ShowdownRevealed,
     StreetDealt,
 )
 from backend.engine.observation import Street
@@ -60,6 +61,27 @@ def test_event_round_trip() -> None:
     restored_acted = event_from_dict(event_to_dict(acted))
     assert isinstance(restored_acted, PlayerActed)
     assert restored_acted.action is ActionType.RAISE
+
+
+def test_showdown_best_five_survives_a_round_trip() -> None:
+    reveal = ShowdownRevealed(
+        seat=2,
+        cards=parse_cards("Ah Kh"),
+        hand_value=0,
+        description="Flush, Ace high",
+        best=parse_cards("Ah Kh 2h 7h 9h"),
+    )
+    assert event_to_dict(reveal)["best"] == ["Ah", "Kh", "2h", "7h", "9h"]
+    restored = event_from_dict(event_to_dict(reveal))
+    assert isinstance(restored, ShowdownRevealed)
+    assert restored.best == reveal.best
+
+    # Hands saved before `best` existed still load, with no highlight.
+    old = event_to_dict(reveal)
+    del old["best"]
+    legacy = event_from_dict(old)
+    assert isinstance(legacy, ShowdownRevealed)
+    assert legacy.best == ()
 
 
 def test_event_bus_notifies_listeners() -> None:

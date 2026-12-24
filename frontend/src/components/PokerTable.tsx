@@ -8,6 +8,7 @@ import type { TableViewState } from '../types'
 import { ChipDisk, ChipStack } from './ChipStack'
 import { PlayingCard } from './PlayingCard'
 import { Seat } from './Seat'
+import { ShowdownBanner } from './ShowdownBanner'
 
 type Spark = { id: number; x: number; y: number; dx: number; dy: number }
 
@@ -151,6 +152,8 @@ export function PokerTable({
   }, [state.stacks, state.pot, n])
 
   const toActPos = state.toAct != null && n > 0 ? seatPos(state.toAct, n) : null
+  // Only the cards new this street animate; stagger them from the first new one.
+  const firstNew = state.board.length <= 3 ? 0 : state.board.length - 1
 
   const table = (
     <>
@@ -160,6 +163,17 @@ export function PokerTable({
           <div className="pointer-events-none absolute inset-[3.5%] rounded-[999px] border border-white/[0.08]" />
           <div className="pointer-events-none absolute inset-[15%] rounded-[999px] border border-dashed border-white/[0.045]" />
           <div className="pointer-events-none absolute inset-x-[22%] top-[12%] h-px bg-gradient-to-r from-transparent via-brass/25 to-transparent" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-[31%] -translate-x-1/2 -translate-y-1/2 select-none text-center"
+          >
+            <div className="font-display text-[clamp(13px,3.6cqw,32px)] font-extrabold leading-none tracking-[0.34em] text-black/[0.17] [text-shadow:0_1px_0_rgba(255,255,255,0.05)]">
+              BLUFF
+            </div>
+            <div className="mt-1 text-[clamp(6px,0.95cqw,9px)] font-semibold uppercase tracking-[0.42em] text-black/[0.16]">
+              Animal Hold&apos;em
+            </div>
+          </div>
 
           {toActPos && (
             <div
@@ -171,14 +185,14 @@ export function PokerTable({
           )}
 
           {streetFlash && (
-            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-ink/25 backdrop-blur-[1px]">
-              <div className="animate-street-banner font-display text-2xl font-extrabold uppercase tracking-[0.22em] text-cream drop-shadow-[0_4px_28px_rgba(0,0,0,0.75)] sm:text-4xl">
+            <div className="pointer-events-none absolute inset-x-0 top-[25%] z-30 flex justify-center sm:top-[23%]">
+              <div className="animate-street-banner font-display text-xl font-extrabold uppercase tracking-[0.22em] text-cream drop-shadow-[0_4px_22px_rgba(0,0,0,0.8)] sm:text-3xl">
                 {streetFlash}
               </div>
             </div>
           )}
 
-          {beat && !streetFlash && !fill && (
+          {beat && !streetFlash && !fill && !state.showdown && (
             <div className="pointer-events-none absolute left-1/2 top-[27%] z-30 w-[min(70%,24rem)] -translate-x-1/2">
               <div
                 key={beat}
@@ -189,7 +203,7 @@ export function PokerTable({
             </div>
           )}
 
-          {caption && (
+          {caption && !state.showdown && (
             <div className="pointer-events-none absolute left-1/2 top-[69%] z-20 hidden w-[min(68%,27rem)] -translate-x-1/2 text-center sm:block">
               <p
                 key={`caption-${caption.id}`}
@@ -208,10 +222,13 @@ export function PokerTable({
             <div className="flex min-h-[2.6rem] items-center gap-0.5 sm:min-h-[3.4rem] sm:gap-1">
               {state.board.map((c, i) => (
                 <PlayingCard
-                  key={`${state.handNumber}-${state.street}-${c}-${i}`}
+                  key={`${state.handNumber}-${c}`}
                   code={c}
-                  delayMs={i * 100}
+                  delayMs={Math.max(0, i - firstNew) * 140}
                   board
+                  spotlight={
+                    state.showdown ? (state.showdown.cards.includes(c) ? 'win' : 'dim') : null
+                  }
                 />
               ))}
               {state.board.length === 0 && (
@@ -253,6 +270,16 @@ export function PokerTable({
                     />
                   )
                 })}
+              </div>
+            )}
+            {state.showdown && (
+              <div className="pointer-events-none absolute left-1/2 top-full z-[35] mt-3 hidden -translate-x-1/2 sm:block">
+                <ShowdownBanner
+                  key={`showdown-${state.handNumber}`}
+                  moment={state.showdown}
+                  players={state.players}
+                  humanSeat={humanSeat}
+                />
               </div>
             )}
           </div>
@@ -310,7 +337,7 @@ export function PokerTable({
     return (
       <div className="table-stage-frame flex h-full w-full items-center justify-center rounded-2xl border border-ink-line/35 p-1 sm:p-2 [container-type:size]">
         <div className="table-fit relative">
-          <div className="table-fit-inner">{table}</div>
+          <div className="table-fit-inner table-space">{table}</div>
         </div>
       </div>
     )
@@ -318,7 +345,7 @@ export function PokerTable({
 
   return (
     <div className="table-stage-frame relative mx-auto aspect-[16/11] w-full max-w-4xl rounded-2xl border border-ink-line/35 p-2">
-      <div className="relative h-full w-full">{table}</div>
+      <div className="table-space relative h-full w-full">{table}</div>
     </div>
   )
 }

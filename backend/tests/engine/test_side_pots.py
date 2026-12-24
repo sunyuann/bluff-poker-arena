@@ -43,8 +43,13 @@ def test_all_in_runout_deals_every_street_without_betting() -> None:
     events = play(state, "0: raise 500", "1: call")
     streets = [e.street for e in events if isinstance(e, StreetDealt)]
     assert streets == [Street.FLOP, Street.TURN, Street.RIVER]
-    assert sum(isinstance(e, ShowdownRevealed) for e in events) == 2
+    shown = [e for e in events if isinstance(e, ShowdownRevealed)]
+    assert len(shown) == 2
     assert state.street is Street.SHOWDOWN
+    # Each reveal names the five cards that make the hand, hole cards included.
+    for reveal in shown:
+        assert len(reveal.best) == 5
+        assert set(reveal.cards) <= set(reveal.best)
 
 
 def test_uncalled_part_of_all_in_is_returned_before_showdown() -> None:
