@@ -13,7 +13,9 @@ let lineId = 0
 const nextId = () => `line-${++lineId}`
 
 function withMood(state: TableViewState, seat: number, mood: SeatMood): SeatMood[] {
-  const moods = [...(state.moods.length ? state.moods : state.players.map(() => 'calm' as SeatMood))]
+  const moods = [
+    ...(state.moods.length ? state.moods : state.players.map(() => 'calm' as SeatMood)),
+  ]
   while (moods.length < state.players.length) moods.push('calm')
   moods[seat] = mood
   return moods
@@ -25,6 +27,11 @@ function pushLog(state: TableViewState, text: string): HandLogLine[] {
 
 function seatName(state: TableViewState, seat: number): string {
   return seatDisplayName(state.players, seat, state.awaiting?.seat ?? null)
+}
+
+const MOODS: readonly SeatMood[] = ['calm', 'happy', 'mad', 'smug', 'sad', 'thinking']
+function isMood(value: unknown): value is SeatMood {
+  return MOODS.includes(value as SeatMood)
 }
 
 function isYou(who: string): boolean {
@@ -44,7 +51,10 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       const handNumber = Number(event.hand_number) || 0
       return {
         ...emptyTableState(names, stacks),
-        blinds: [Number(event.small_blind) || state.blinds[0], Number(event.big_blind) || state.blinds[1]],
+        blinds: [
+          Number(event.small_blind) || state.blinds[0],
+          Number(event.big_blind) || state.blinds[1],
+        ],
         button: Number(event.button) || 0,
         handNumber,
         dealtIn: Array.from({ length: n }, (_, i) =>
@@ -53,6 +63,8 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         moods,
         handLog: [{ id: nextId(), text: `Hand #${handNumber}` }],
         chat: state.chat.slice(-40),
+        // End-of-hand gloats can still be on screen as the next hand deals.
+        speech: Array.from({ length: n }, (_, i) => state.speech[i] ?? null),
         reasoning: [],
         insight: null,
         pendingBluffSeat: null,
@@ -105,10 +117,13 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
     case 'player_to_act': {
       const seat = Number(event.seat)
       const mood = state.moods[seat] === 'mad' ? 'mad' : 'thinking'
+      const speech = [...state.speech]
+      speech[seat] = null
       return {
         ...state,
         toAct: seat,
         moods: withMood(state, seat, mood),
+        speech,
       }
     }
     case 'player_acted': {
@@ -252,10 +267,8 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         street: String(event.street ?? state.street),
         equity: event.equity == null ? null : Number(event.equity),
         pot_odds: event.pot_odds == null ? null : Number(event.pot_odds),
-        call_threshold:
-          event.call_threshold == null ? null : Number(event.call_threshold),
-        raise_threshold:
-          event.raise_threshold == null ? null : Number(event.raise_threshold),
+        call_threshold: event.call_threshold == null ? null : Number(event.call_threshold),
+        raise_threshold: event.raise_threshold == null ? null : Number(event.raise_threshold),
         tag: String(event.tag ?? ''),
         mix: mixRaw.map((pair) => [String(pair[0]), Number(pair[1])] as [string, number]),
         confidence: event.confidence == null ? null : Number(event.confidence),
@@ -271,8 +284,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         read_who: String(event.read_who ?? ''),
         read_fold: event.read_fold == null ? null : Number(event.read_fold),
         read_aggr: event.read_aggr == null ? null : Number(event.read_aggr),
-        read_confidence:
-          event.read_confidence == null ? null : Number(event.read_confidence),
+        read_confidence: event.read_confidence == null ? null : Number(event.read_confidence),
         base_mix: ((event.base_mix as [string, number][] | undefined) ?? []).map(
           (pair) => [String(pair[0]), Number(pair[1])] as [string, number],
         ),
@@ -336,19 +348,20 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
     }
     case 'table_talk': {
       const seat = Number(event.seat)
-      return {
-        ...state,
-        chat: [
-          ...state.chat.slice(-40),
-          {
-            id: nextId(),
-            seat,
-            name: seatName(state, seat),
-            text: String(event.text),
-            at: Date.now(),
-          },
-        ],
+      const to = event.to == null ? null : Number(event.to)
+      const line = {
+        id: nextId(),
+        seat,
+        name: seatName(state, seat),
+        text: String(event.text),
+        at: Date.now(),
+        to,
+        toName: to == null ? null : seatName(state, to),
+        mood: isMood(event.mood) ? event.mood : null,
       }
+      const speech = [...state.speech]
+      speech[seat] = line
+      return { ...state, chat: [...state.chat.slice(-40), line], speech }
     }
     case 'tilt_started': {
       const seat = Number(event.seat)
@@ -363,6 +376,9 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
             name: seatName(state, seat),
             text: `goes on tilt (${event.hands_remaining} hands, lost ${event.loss_bb} BB)`,
             at: Date.now(),
+            to: null,
+            toName: null,
+            mood: 'mad',
           },
         ],
         reasoning: [

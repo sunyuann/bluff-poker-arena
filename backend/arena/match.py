@@ -17,9 +17,10 @@ import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
+from backend.arena.director import Director
 from backend.bots.base import Bot, Decision
 from backend.bots.human_bot import HumanBot
-from backend.engine.actions import Action
+from backend.engine.actions import Action, ActionType
 from backend.engine.events import (
     ActionCorrected,
     AwaitingAction,
@@ -66,6 +67,9 @@ class MatchConfig:
     # Publish public-information posterior ranges (13x13 grid) after every
     # action. Off for tests / bulk sims; live tables turn it on.
     track_ranges: bool = False
+    # 0..1: how often the animal cast banters (see :mod:`backend.arena.director`).
+    # 0 keeps tests and bulk sims silent apart from bots' own table talk.
+    chatter: float = 0.0
 
 
 @dataclass(slots=True)
@@ -115,15 +119,32 @@ class Match:
         )
         # Mutable so live tables can change pacing without rebuilding the match.
         self.action_delay_s = self.config.action_delay_s
+        self.director = Director(
+            [bot.name for bot in self.bots],
+            humans={i for i, bot in enumerate(self.bots) if isinstance(bot, HumanBot)},
+            seed=self.config.seed,
+            chatter=self.config.chatter,
+        )
+        # Reading time for the line just spoken; the beat gate waits this long.
+        self.talk_pause_s = 0.0
+        self._aggressor: int | None = None
         # Live snapshot: the in-progress GameState, or None between hands.
         self.current_state: GameState | None = None
         # TableManager installs a gate for pause / step-one-action.
         self.beat_gate: BeatGate | None = None
         self._ranges = RangeTracker() if self.config.track_ranges else None
 
-    def set_pacing(self, *, action_delay_s: float | None = None) -> None:
+    def set_pacing(
+        self, *, action_delay_s: float | None = None, chatter: float | None = None
+    ) -> None:
         if action_delay_s is not None:
             self.action_delay_s = max(0.0, action_delay_s)
+        if chatter is not None:
+            self.director.chatter = min(1.0, max(0.0, chatter))
+
+    @property
+    def chatter(self) -> float:
+        return self.director.chatter
 
     def run(self, num_hands: int) -> MatchResult:
         for _ in range(num_hands):
@@ -141,6 +162,7 @@ class Match:
             return False
         state, events = self.table.start_hand()
         self.current_state = state
+        self._aggressor = None
         try:
             self._publish(events)
             self._publish_runout(state)
@@ -159,12 +181,27 @@ class Match:
         if self.beat_gate is not None:
             self.beat_gate(kind)
             return
+        if kind == "talk":
+            if self.action_delay_s > 0:
+                time.sleep(self.talk_pause_s)
+            return
         if kind not in ("post_deal", "post_action"):
             return
         delay = self.action_delay_s
         if delay <= 0:
             return
         time.sleep(delay * (1.35 if kind == "post_deal" else 1.0))
+
+    def _say(self, lines: Iterable[TableTalk | None]) -> None:
+        """Publish each line, then hold long enough for spectators to read it."""
+        for line in lines:
+            if line is None:
+                continue
+            self._publish([line])
+            # Longer lines get more air; scales with the table's pace.
+            words = max(1, len(line.text.split()))
+            self.talk_pause_s = min(3.2, self.action_delay_s * (0.45 + 0.09 * words))
+            self._beat("talk")
 
     def _play_turn(self, state: GameState) -> None:
         seat = state.to_act
@@ -213,8 +250,22 @@ class Match:
             )
         if decision.reasoning:
             self._publish([BotReasoning(seat, decision.reasoning)])
+        me = observation.players[seat]
+        all_in = (
+            action.type in (ActionType.BET, ActionType.RAISE)
+            and action.amount >= observation.legal.max_raise_to
+        ) or (action.type is ActionType.CALL and observation.legal.call_amount >= me.stack)
+        facing_bet = observation.legal.call_amount > 0
         if decision.table_talk:
-            self._publish([TableTalk(seat, decision.table_talk)])
+            self._say([TableTalk(seat, decision.table_talk)])
+        else:
+            self._say(
+                [
+                    self.director.before_action(
+                        seat, action.type, all_in=all_in, aggressor=self._aggressor
+                    )
+                ]
+            )
         if note is not None:
             requested = str(Action(decision.action, decision.amount))
             logger.warning("%s: %s", bot.name, note)
@@ -222,6 +273,7 @@ class Match:
             self._publish([ActionCorrected(seat, requested, str(action), note)])
         applied = state.apply_action(action)
         self._publish(applied)
+        self._direct_after(state, seat, action.type, applied, all_in=all_in, facing_bet=facing_bet)
         if any(isinstance(e, (PlayerActed, StreetDealt)) for e in applied):
             folded = any(isinstance(e, PlayerActed) and e.action.value == "fold" for e in applied)
             street = any(isinstance(e, StreetDealt) for e in applied)
@@ -230,6 +282,31 @@ class Match:
         # Humans already paced the table by thinking; don't double-wait.
         if not isinstance(bot, HumanBot):
             self._beat("post_action")
+
+    def _direct_after(
+        self,
+        state: GameState,
+        seat: int,
+        action: ActionType,
+        applied: Sequence[Event],
+        *,
+        all_in: bool,
+        facing_bet: bool,
+    ) -> None:
+        """Banter after a move: reactions, a comment on new cards, end-of-hand lines."""
+        if action in (ActionType.BET, ActionType.RAISE):
+            self._aggressor = seat
+        live = [p.seat for p in state.players if p.dealt_in and not p.folded]
+        self._say(
+            self.director.reactions(seat, action, all_in=all_in, facing_bet=facing_bet, live=live)
+        )
+        for event in applied:
+            if isinstance(event, StreetDealt):
+                self._aggressor = None
+            if isinstance(event, HandEnded):
+                self._say(self.director.hand_over(event.net, self.config.big_blind))
+        if any(isinstance(e, StreetDealt) for e in applied) and not state.is_complete:
+            self._say([self.director.on_street(live)])
 
     def _publish_runout(self, state: GameState) -> None:
         if self.config.equity_samples <= 0:

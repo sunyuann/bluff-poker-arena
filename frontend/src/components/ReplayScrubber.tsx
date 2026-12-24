@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { seatDisplayName } from '../characters'
 import type { GameEvent, HandReplay } from '../types'
+import { speechMs } from '../speech'
 import { replayToState } from '../tableReducer'
 import { HandTicker } from './HandTicker'
 import { PokerTable } from './PokerTable'
@@ -39,13 +40,7 @@ function eventLabel(e: GameEvent, players: string[]): string {
   }
 }
 
-export function ReplayScrubber({
-  replay,
-  onBack,
-}: {
-  replay: HandReplay
-  onBack: () => void
-}) {
+export function ReplayScrubber({ replay, onBack }: { replay: HandReplay; onBack: () => void }) {
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [showReasoning, setShowReasoning] = useState(true)
@@ -53,25 +48,24 @@ export function ReplayScrubber({
   const state = useMemo(() => replayToState(events, index), [events, index])
   const timer = useRef<number | null>(null)
 
+  // Autoplay: one event per beat, lingering on table talk so it can be read.
   useEffect(() => {
-    if (!playing) {
-      if (timer.current != null) window.clearInterval(timer.current)
-      timer.current = null
-      return
-    }
-    timer.current = window.setInterval(() => {
-      setIndex((i) => {
-        if (i >= events.length - 1) {
-          setPlaying(false)
-          return i
-        }
-        return i + 1
-      })
-    }, 650)
+    if (!playing) return
+    const atEnd = index >= events.length - 1
+    const current = events[index]
+    const wait = atEnd
+      ? 0
+      : current?.kind === 'table_talk'
+        ? speechMs(String(current.text ?? '')) * 0.6
+        : 650
+    timer.current = window.setTimeout(() => {
+      if (atEnd) setPlaying(false)
+      else setIndex((i) => Math.min(events.length - 1, i + 1))
+    }, wait)
     return () => {
-      if (timer.current != null) window.clearInterval(timer.current)
+      if (timer.current != null) window.clearTimeout(timer.current)
     }
-  }, [playing, events.length])
+  }, [playing, index, events])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -98,7 +92,9 @@ export function ReplayScrubber({
 
   const current = events[index]
   const label = current ? eventLabel(current, replay.hand.players) : '—'
-  const cast = replay.hand.players.map((_, i) => seatDisplayName(replay.hand.players, i)).join(' · ')
+  const cast = replay.hand.players
+    .map((_, i) => seatDisplayName(replay.hand.players, i))
+    .join(' · ')
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col gap-2 lg:overflow-hidden">
@@ -169,8 +165,7 @@ export function ReplayScrubber({
         />
         <div className="flex flex-wrap justify-between gap-2 text-[11px] text-muted">
           <span>
-            Event {index + 1} / {events.length}:{' '}
-            <span className="text-cream">{label}</span>
+            Event {index + 1} / {events.length}: <span className="text-cream">{label}</span>
           </span>
           <span className="hidden sm:inline">Space play · ← → step</span>
         </div>

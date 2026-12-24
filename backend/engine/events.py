@@ -204,6 +204,8 @@ class TableTalk(Event):
     kind: ClassVar[str] = "table_talk"
     seat: int
     text: str
+    to: int | None = None  # seat being addressed, if any
+    mood: str = ""  # face the speaker pulls while talking (calm, smug, mad...)
 
 
 @dataclass(frozen=True, slots=True)

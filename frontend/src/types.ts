@@ -115,6 +115,8 @@ export interface TableViewState {
   moods: SeatMood[]
   awaiting: AwaitingPayload | null
   chat: ChatLine[]
+  /** What each seat is saying right now (speech bubble), or null. */
+  speech: (ChatLine | null)[]
   reasoning: ReasoningLine[]
   insight: DecisionInsightView | null
   /** Seat whose latest Decision Lab tag was `bluff` (cleared on next insight / hand). */
@@ -156,6 +158,7 @@ export interface TableSnapshot {
   blinds: number[]
   human_seat: number | null
   action_delay_s: number
+  chatter?: number
   pause_s: number
   last_seq: number
   events: GameEvent[]
@@ -196,6 +199,11 @@ export interface ChatLine {
   name: string
   text: string
   at: number
+  /** Seat being addressed, and its display name. */
+  to: number | null
+  toName: string | null
+  /** Face the speaker pulls while the line is up. */
+  mood: SeatMood | null
 }
 
 export interface ReasoningLine {
@@ -317,6 +325,7 @@ export function emptyTableState(players: string[] = [], stacks: number[] = []): 
     moods: Array(n).fill('calm'),
     awaiting: null,
     chat: [],
+    speech: Array(n).fill(null),
     reasoning: [],
     insight: null,
     pendingBluffSeat: null,

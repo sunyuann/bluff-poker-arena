@@ -370,6 +370,7 @@ def create_app(
                 table_id,
                 pause_s=req.pause_s,
                 action_delay_s=req.action_delay_s,
+                chatter=req.chatter,
             )
         except RuntimeError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -389,12 +390,13 @@ def create_app(
         manager = app_state.ensure_manager()
         if table_id not in manager.tables:
             raise HTTPException(404, f"table {table_id} not found")
-        if body.action_delay_s is None and body.pause_s is None:
-            raise HTTPException(400, "provide action_delay_s and/or pause_s")
+        if body.action_delay_s is None and body.pause_s is None and body.chatter is None:
+            raise HTTPException(400, "provide action_delay_s, pause_s and/or chatter")
         manager.set_pacing(
             table_id,
             action_delay_s=body.action_delay_s,
             pause_s=body.pause_s,
+            chatter=body.chatter,
         )
         return _table_status(manager, table_id)
 

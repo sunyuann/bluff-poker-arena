@@ -106,7 +106,13 @@ class TableManager:
                         return
                 if managed._stop.is_set():
                     return
-            if managed.paused or kind not in ("post_deal", "post_action"):
+            if managed.paused:
+                return
+            if kind == "talk":
+                if managed.match.action_delay_s > 0:
+                    managed._stop.wait(managed.match.talk_pause_s)
+                return
+            if kind not in ("post_deal", "post_action"):
                 return
             delay = managed.match.action_delay_s
             if delay <= 0:
@@ -177,6 +183,7 @@ class TableManager:
         *,
         pause_s: float = 3.0,
         action_delay_s: float = 1.25,
+        chatter: float | None = None,
     ) -> None:
         """Start a background thread that plays hands until :meth:`stop`.
 
@@ -187,7 +194,7 @@ class TableManager:
         if managed.running:
             raise RuntimeError(f"table {table_id} is already running")
         managed.pause_s = max(0.0, pause_s)
-        managed.match.set_pacing(action_delay_s=action_delay_s)
+        managed.match.set_pacing(action_delay_s=action_delay_s, chatter=chatter)
         managed.paused = False
         managed._step.clear()
         managed._stop.clear()
@@ -224,11 +231,11 @@ class TableManager:
         *,
         action_delay_s: float | None = None,
         pause_s: float | None = None,
+        chatter: float | None = None,
     ) -> None:
         """Update spectator pacing on a live (or idle) table without restarting."""
         managed = self.tables[table_id]
-        if action_delay_s is not None:
-            managed.match.set_pacing(action_delay_s=action_delay_s)
+        managed.match.set_pacing(action_delay_s=action_delay_s, chatter=chatter)
         if pause_s is not None:
             managed.pause_s = max(0.0, pause_s)
 
@@ -283,6 +290,7 @@ class TableManager:
             **status,
             "paused": managed.paused,
             "action_delay_s": managed.match.action_delay_s,
+            "chatter": managed.match.chatter,
             "pause_s": managed.pause_s,
             "last_seq": managed.last_seq,
             "events": filter_event_dicts(managed._hand_events, viewer),

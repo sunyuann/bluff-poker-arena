@@ -39,6 +39,12 @@ class StartTableRequest(BaseModel):
         le=10.0,
         description="Seconds after each betting action (spectator pacing)",
     )
+    chatter: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="How often the animal cast banters, 0 (silent) to 1 (movie)",
+    )
 
 
 class PaceTableRequest(BaseModel):
@@ -46,6 +52,7 @@ class PaceTableRequest(BaseModel):
 
     pause_s: float | None = Field(default=None, ge=0.0, le=60.0)
     action_delay_s: float | None = Field(default=None, ge=0.0, le=10.0)
+    chatter: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class TableSnapshot(BaseModel):
@@ -60,6 +67,7 @@ class TableSnapshot(BaseModel):
     blinds: list[int]
     human_seat: int | None = None
     action_delay_s: float = 0.0
+    chatter: float = 0.0
     pause_s: float = 0.0
     last_seq: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)

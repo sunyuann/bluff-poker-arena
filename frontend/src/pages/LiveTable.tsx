@@ -9,12 +9,41 @@ import type { BotInfo, TableStatus } from '../types'
 
 const DEFAULT_BOTS = ['vince', 'margaret', 'kai']
 
-type Pace = 'slow' | 'normal' | 'fast'
+type Pace = 'movie' | 'slow' | 'normal' | 'fast'
 
-const PACE: Record<Pace, { pause_s: number; action_delay_s: number; label: string }> = {
-  slow: { pause_s: 5.0, action_delay_s: 2.0, label: 'Slow' },
-  normal: { pause_s: 3.5, action_delay_s: 1.35, label: 'Normal' },
-  fast: { pause_s: 1.5, action_delay_s: 0.55, label: 'Fast' },
+// Movie: every move gets air and the cast talks to each other between beats.
+const PACE: Record<
+  Pace,
+  { pause_s: number; action_delay_s: number; chatter: number; label: string; hint: string }
+> = {
+  movie: {
+    pause_s: 7.0,
+    action_delay_s: 2.8,
+    chatter: 1,
+    label: 'Movie',
+    hint: 'Slowest. The animals talk, needle each other and react',
+  },
+  slow: {
+    pause_s: 5.0,
+    action_delay_s: 2.0,
+    chatter: 0.55,
+    label: 'Slow',
+    hint: 'Calm pace, some table talk',
+  },
+  normal: {
+    pause_s: 3.5,
+    action_delay_s: 1.35,
+    chatter: 0.3,
+    label: 'Normal',
+    hint: 'Steady pace, occasional talk',
+  },
+  fast: {
+    pause_s: 1.5,
+    action_delay_s: 0.55,
+    chatter: 0.1,
+    label: 'Fast',
+    hint: 'Quick hands, rare talk',
+  },
 }
 
 export function LiveTable() {
@@ -25,7 +54,7 @@ export function LiveTable() {
   const [setupOpen, setSetupOpen] = useState(true)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const [pace, setPace] = useState<Pace>('slow')
+  const [pace, setPace] = useState<Pace>('movie')
   const [pendingStart, setPendingStart] = useState(false)
 
   const clearDeadTable = useCallback(() => {
@@ -44,7 +73,10 @@ export function LiveTable() {
   })
 
   useEffect(() => {
-    void api.bots().then(setBots).catch((e: Error) => setErr(e.message))
+    void api
+      .bots()
+      .then(setBots)
+      .catch((e: Error) => setErr(e.message))
   }, [])
 
   useEffect(() => {
@@ -192,10 +224,9 @@ export function LiveTable() {
                 key={key}
                 type="button"
                 onClick={() => void changePace(key)}
+                title={PACE[key].hint}
                 className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition max-lg:min-h-9 ${
-                  pace === key && !paused
-                    ? 'bg-felt/40 text-cream'
-                    : 'text-muted hover:text-cream'
+                  pace === key && !paused ? 'bg-felt/40 text-cream' : 'text-muted hover:text-cream'
                 }`}
               >
                 {PACE[key].label}
@@ -226,7 +257,12 @@ export function LiveTable() {
                   Next
                 </button>
               </div>
-              <Button variant="ghost" className="px-2.5 py-1.5 text-xs max-lg:min-h-9 max-sm:flex-1" disabled={busy} onClick={() => void stop()}>
+              <Button
+                variant="ghost"
+                className="px-2.5 py-1.5 text-xs max-lg:min-h-9 max-sm:flex-1"
+                disabled={busy}
+                onClick={() => void stop()}
+              >
                 Stop
               </Button>
               <Button

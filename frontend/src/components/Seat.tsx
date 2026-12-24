@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { profileForName, seatDisplayName } from '../characters'
 import { formatChips } from '../format'
 import { useTransient } from '../hooks/useTransient'
@@ -9,6 +9,9 @@ import { CharacterFace } from './CharacterFace'
 import { ChipStack } from './ChipStack'
 import { DossierModal } from './DossierModal'
 import { PlayingCard } from './PlayingCard'
+import { speechMs } from '../speech'
+import { SpeechBubble } from './SpeechBubble'
+import { SeatPeek } from './SeatPeek'
 
 export function Seat({
   seat,
@@ -34,8 +37,7 @@ export function Seat({
   const mood = state.moods[seat] ?? 'calm'
   const lastAction = state.lastActions[seat]
   const showCards =
-    Boolean(state.holeCards[seat]?.length) &&
-    (revealAll || isHero || state.street === 'showdown')
+    Boolean(state.holeCards[seat]?.length) && (revealAll || isHero || state.street === 'showdown')
   const faceDown = Boolean(state.dealtIn[seat]) && !folded && !showCards
   const toAct = state.toAct === seat
   const focusActive = state.toAct != null
@@ -43,9 +45,38 @@ export function Seat({
   const rad = (angleDeg * Math.PI) / 180
   const x = 50 + Math.cos(rad) * 41
   const y = 50 + Math.sin(rad) * 38
-  const hoverSide = Math.cos(rad) >= 0 ? 'right' : 'left'
 
   const [dossier, setDossier] = useState(false)
+  const plaque = useRef<HTMLDivElement>(null)
+  const closeTimer = useRef<number | null>(null)
+  const [peek, setPeek] = useState<DOMRect | null>(null)
+
+  const cancelClose = () => {
+    if (closeTimer.current != null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+  }
+  const openPeek = () => {
+    cancelClose()
+    if (!window.matchMedia('(hover: hover)').matches || !plaque.current) return
+    setPeek(plaque.current.getBoundingClientRect())
+  }
+  const closePeek = () => {
+    cancelClose()
+    closeTimer.current = window.setTimeout(() => setPeek(null), 140)
+  }
+
+  // The card is fixed to the viewport, so drop it if the page moves under it.
+  useEffect(() => {
+    if (!peek) return
+    const hide = () => setPeek(null)
+    window.addEventListener('scroll', hide, true)
+    window.addEventListener('resize', hide)
+    return () => {
+      window.removeEventListener('scroll', hide, true)
+      window.removeEventListener('resize', hide)
+    }
+  }, [peek])
+  useEffect(() => cancelClose, [])
   const isBluffBeat = state.pendingBluffSeat === seat
   const bottomHalf = Math.sin(rad) > 0.12
 
@@ -62,6 +93,19 @@ export function Seat({
     : `action|${lastAction}|${state.handNumber}|${state.street}`
   const callout = useTransient(calloutKey, calloutValue, 1500)
 
+  // Table talk: a bubble over the speaker, who pulls the matching face.
+  const line = state.speech[seat] ?? null
+  const lineMs = line ? speechMs(line.text) : 0
+  // Keyed by content, not id: replays rebuild state (and ids) on every step.
+  const speech = useTransient(
+    line ? `${state.handNumber}|${line.text}|${line.to}` : null,
+    line,
+    lineMs,
+  )
+  const cos = Math.cos(rad)
+  const bubbleAlign = cos > 0.55 ? 'end' : cos < -0.55 ? 'start' : 'center'
+  const faceMood = speech?.value.mood ?? (toAct && mood !== 'mad' ? 'thinking' : mood)
+
   // Count stack changes so the chip total can "tick" when it moves.
   const [pulse, setPulse] = useState({ stack, count: 0 })
   if (pulse.stack !== stack) setPulse({ stack, count: pulse.count + 1 })
@@ -75,12 +119,7 @@ export function Seat({
     >
       {showCards &&
         state.holeCards[seat]!.map((c, i) => (
-          <PlayingCard
-            key={`${state.handNumber}-${c}-${i}`}
-            code={c}
-            delayMs={i * 70}
-            small
-          />
+          <PlayingCard key={`${state.handNumber}-${c}-${i}`} code={c} delayMs={i * 70} small />
         ))}
       {faceDown && (
         <>
@@ -117,10 +156,21 @@ export function Seat({
     >
       {bottomHalf ? streetBet : holeCards}
 
-      <div className="relative">
+      <div ref={plaque} className="relative" onMouseEnter={openPeek} onMouseLeave={closePeek}>
+        {speech ? (
+          <SpeechBubble
+            key={`speech-${speech.id}`}
+            text={speech.value.text}
+            accent={profile.accent}
+            below={!bottomHalf}
+            align={bubbleAlign}
+            ms={lineMs}
+            compact={compact}
+          />
+        ) : null}
         {callout ? (
           <ActionCallout
-            key={callout.id}
+            key={`callout-${callout.id}`}
             label={callout.value.text}
             bluff={callout.value.bluff}
             side={Math.cos(rad) > 0.35 ? 'left' : 'right'}
@@ -143,12 +193,15 @@ export function Seat({
         >
           <button
             type="button"
-            onClick={() => setDossier(true)}
+            onClick={() => {
+              setPeek(null)
+              setDossier(true)
+            }}
             className="-m-1 shrink-0 rounded-full p-1 outline-none"
-            title={`${display} dossier`}
+            aria-label={`${display} dossier`}
           >
             <CharacterFace
-              mood={toAct && mood !== 'mad' ? 'thinking' : mood}
+              mood={faceMood}
               accent={profile.accent}
               animal={profile.animal}
               initial={display}
@@ -174,13 +227,9 @@ export function Seat({
                 <span className="text-brass">you</span>
               ) : null}
             </div>
-            <div
-              className={`flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em]`}
-            >
+            <div className={`flex items-center gap-1.5 text-[10px] uppercase tracking-[0.1em]`}>
               <span className="text-brass-bright">{profile.trait}</span>
-              {state.liveEquities[seat] != null &&
-              !folded &&
-              (revealAll || humanSeat === seat) ? (
+              {state.liveEquities[seat] != null && !folded && (revealAll || humanSeat === seat) ? (
                 <span className="font-mono normal-case tracking-normal text-brass-bright">
                   {Math.round(state.liveEquities[seat]! * 100)}%
                 </span>
@@ -203,43 +252,27 @@ export function Seat({
             </div>
           </div>
         </div>
-
-        <div
-          className={`pointer-events-none absolute z-30 w-56 rounded-xl border border-brass/30 bg-ink/95 p-3 opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.55)] backdrop-blur-md transition duration-200 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 ${
-            bottomHalf ? 'top-full mt-2' : 'bottom-full mb-2'
-          } ${hoverSide === 'left' ? 'right-0' : 'left-0'}`}
-        >
-          <div className="flex items-baseline gap-2">
-            <div className="font-display text-sm text-cream">{display}</div>
-            <span className="text-[10px] uppercase tracking-[0.12em] text-brass">{profile.trait}</span>
-          </div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-            {profile.role}
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-brass-bright">{profile.tagline}</p>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted">{profile.bio}</p>
-          {profile.quotes[0] ? (
-            <p className="mt-2 text-xs italic text-cream/80">“{profile.quotes[0]}”</p>
-          ) : null}
-          <p className="mt-2 border-t border-ink-line/60 pt-2 text-[10px] leading-snug text-muted">
-            {profile.tells}
-          </p>
-          <p className="mt-1 text-[10px] capitalize text-cream/70">
-            Mood now: {MOOD_LABEL[mood]}
-          </p>
-          {profile.id !== 'human' && profile.id !== 'unknown' ? (
-            <button
-              type="button"
-              onClick={() => setDossier(true)}
-              className="-mb-1 mt-1 inline-flex min-h-9 items-center text-[11px] uppercase tracking-[0.12em] text-brass transition hover:text-brass-bright"
-            >
-              Full dossier
-            </button>
-          ) : null}
-        </div>
       </div>
 
       {bottomHalf ? holeCards : streetBet}
+      {peek && !dossier ? (
+        <SeatPeek
+          anchor={peek}
+          profile={profile}
+          display={display}
+          mood={MOOD_LABEL[mood]}
+          onDossier={
+            profile.id !== 'human' && profile.id !== 'unknown'
+              ? () => {
+                  setPeek(null)
+                  setDossier(true)
+                }
+              : null
+          }
+          onEnter={cancelClose}
+          onLeave={closePeek}
+        />
+      ) : null}
       {dossier ? <DossierModal profile={profile} onClose={() => setDossier(false)} /> : null}
     </div>
   )

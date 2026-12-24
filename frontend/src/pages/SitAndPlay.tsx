@@ -4,13 +4,7 @@ import { ActionBar } from '../components/ActionBar'
 import { HandTicker } from '../components/HandTicker'
 import { PokerTable } from '../components/PokerTable'
 import { WatchRail } from '../components/WatchRail'
-import {
-  BotPicker,
-  Button,
-  ErrorText,
-  StreamStatus,
-  fieldClass,
-} from '../components/ui'
+import { BotPicker, Button, ErrorText, StreamStatus, fieldClass } from '../components/ui'
 import { useTableSocket } from '../hooks/useTableSocket'
 import type { BotInfo, TableStatus } from '../types'
 
@@ -43,7 +37,10 @@ export function SitAndPlay() {
   })
 
   useEffect(() => {
-    void api.bots().then(setBots).catch((e: Error) => setErr(e.message))
+    void api
+      .bots()
+      .then(setBots)
+      .catch((e: Error) => setErr(e.message))
   }, [])
 
   useEffect(() => {
@@ -52,8 +49,9 @@ export function SitAndPlay() {
     ;(async () => {
       try {
         const started = await api.start(table.table_id, {
-          pause_s: 1.2,
-          action_delay_s: 0.85,
+          pause_s: 2.2,
+          action_delay_s: 1.0,
+          chatter: 0.7,
         })
         if (!cancelled) {
           setTable(started)
@@ -192,11 +190,7 @@ export function SitAndPlay() {
             />
           </div>
           {table?.human_seat != null && (
-            <div
-              className={`shrink-0 ${
-                state.awaiting ? 'sticky bottom-2 z-40 lg:static' : ''
-              }`}
-            >
+            <div className={`shrink-0 ${state.awaiting ? 'sticky bottom-2 z-40 lg:static' : ''}`}>
               <ActionBar
                 awaiting={state.awaiting}
                 onAct={onAct}

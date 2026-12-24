@@ -66,6 +66,13 @@ export function isNotFound(err: unknown): boolean {
   return err instanceof ApiError && err.notFound
 }
 
+/** Spectator pacing; `chatter` (0..1) is how often the animals banter. */
+export interface PaceOptions {
+  pause_s?: number
+  action_delay_s?: number
+  chatter?: number
+}
+
 export const api = {
   health: () => request<{ status: string }>('/health'),
   bots: () => request<BotInfo[]>('/bots'),
@@ -113,15 +120,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  start: (tableId: string, opts: { pause_s?: number; action_delay_s?: number } = {}) =>
+  start: (tableId: string, opts: PaceOptions = {}) =>
     request<TableStatus>(`/tables/${tableId}/start`, {
       method: 'POST',
       body: JSON.stringify({
         pause_s: opts.pause_s ?? 3.5,
         action_delay_s: opts.action_delay_s ?? 1.35,
+        chatter: opts.chatter ?? null,
       }),
     }),
-  pace: (tableId: string, opts: { pause_s?: number; action_delay_s?: number }) =>
+  pace: (tableId: string, opts: PaceOptions) =>
     request<TableStatus>(`/tables/${tableId}/pace`, {
       method: 'POST',
       body: JSON.stringify(opts),

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ChatLine } from '../types'
+import { TalkText } from './SpeechBubble'
 
 export function ChatFeed({ lines }: { lines: ChatLine[] }) {
   const endRef = useRef<HTMLDivElement>(null)
@@ -17,7 +18,11 @@ export function ChatFeed({ lines }: { lines: ChatLine[] }) {
         {lines.map((line) => (
           <div key={line.id} className="animate-fade-up border-l-2 border-felt/80 pl-2.5">
             <span className="font-semibold text-brass-bright">{line.name}</span>
-            <span className="text-cream/85"> — {line.text}</span>
+            {line.toName ? <span className="text-muted"> → {line.toName}</span> : null}
+            <span className="text-cream/85">
+              {' '}
+              — <TalkText text={line.text} />
+            </span>
           </div>
         ))}
         <div ref={endRef} />

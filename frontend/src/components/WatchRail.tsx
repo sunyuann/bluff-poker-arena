@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChatLine, HandLogLine, ReasoningLine, TableViewState } from '../types'
+import { TalkText } from './SpeechBubble'
 import { profileForName, seatDisplayName } from '../characters'
 import { MOOD_LABEL } from '../moods'
 import { CharacterFace } from './CharacterFace'
@@ -56,7 +57,11 @@ export function WatchRail({
 
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-line/45 bg-ink/45 shadow-[0_16px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm [scrollbar-width:thin]">
-      <div role="tablist" aria-label="Table panels" className="flex shrink-0 border-b border-ink-line/40 p-1">
+      <div
+        role="tablist"
+        aria-label="Table panels"
+        className="flex shrink-0 border-b border-ink-line/40 p-1"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -101,9 +106,7 @@ export function WatchRail({
                   initial={display}
                   size={18}
                 />
-                <span className="max-w-[3.6rem] truncate text-[10px] text-cream">
-                  {display}
-                </span>
+                <span className="max-w-[3.6rem] truncate text-[10px] text-cream">{display}</span>
               </div>
             )
           })}
@@ -131,11 +134,7 @@ export function WatchRail({
         {tab === 'action' && <ActionLog lines={state.handLog} />}
         {tab === 'talk' && <TalkLog lines={chat} />}
         {tab === 'think' && (
-          <ThinkLog
-            lines={reasoning}
-            open={showReasoning}
-            onToggle={onToggleReasoning}
-          />
+          <ThinkLog lines={reasoning} open={showReasoning} onToggle={onToggleReasoning} />
         )}
       </div>
     </aside>
@@ -149,7 +148,10 @@ function ActionLog({ lines }: { lines: HandLogLine[] }) {
   return (
     <ol className="space-y-1.5 text-sm">
       {lines.map((line) => (
-        <li key={line.id} className="animate-fade-up border-l-2 border-brass/40 pl-2.5 text-cream/90">
+        <li
+          key={line.id}
+          className="animate-fade-up border-l-2 border-brass/40 pl-2.5 text-cream/90"
+        >
           {line.text}
         </li>
       ))}
@@ -166,7 +168,11 @@ function TalkLog({ lines }: { lines: ChatLine[] }) {
       {lines.map((line) => (
         <div key={line.id} className="animate-fade-up border-l-2 border-felt/80 pl-2.5">
           <span className="font-semibold text-brass-bright">{line.name}</span>
-          <span className="text-cream/85"> — {line.text}</span>
+          {line.toName ? <span className="text-muted"> → {line.toName}</span> : null}
+          <span className="text-cream/85">
+            {' '}
+            — <TalkText text={line.text} />
+          </span>
         </div>
       ))}
     </div>
