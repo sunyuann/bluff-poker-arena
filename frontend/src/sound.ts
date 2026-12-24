@@ -225,3 +225,62 @@ export function play(name: SoundName): void {
   lastPlayed.set(name, now)
   SOUNDS[name](c)
 }
+
+/**
+ * A short animal cry when a character speaks, shaped by mood: higher and
+ * brighter when happy, lower when sad, harsher when mad.
+ */
+export type VoiceKind = 'bull' | 'owl' | 'cat' | 'fox' | 'beaver' | 'eagle' | 'raccoon'
+
+const VOICES: Record<VoiceKind, (c: AudioContext, k: number, mad: boolean) => void> = {
+  bull: (c, k, mad) => {
+    hiss(c, { dur: 0.32, gain: mad ? 0.42 : 0.3, filter: 'lowpass', from: 520 * k, to: 160 })
+    tone(c, 78 * k, { dur: 0.3, gain: 0.12, type: 'sawtooth', slideTo: 52 })
+    if (mad) hiss(c, { at: 0.36, dur: 0.22, gain: 0.32, filter: 'lowpass', from: 460, to: 140 })
+  },
+  owl: (c, k) => {
+    tone(c, 430 * k, { dur: 0.2, gain: 0.16, slideTo: 380 * k })
+    tone(c, 410 * k, { at: 0.27, dur: 0.3, gain: 0.15, slideTo: 350 * k })
+  },
+  cat: (c, k, mad) => {
+    if (mad) {
+      hiss(c, { dur: 0.38, gain: 0.2, filter: 'highpass', from: 3200 })
+      return
+    }
+    tone(c, 560 * k, { dur: 0.13, gain: 0.13, type: 'triangle', slideTo: 900 * k })
+    tone(c, 900 * k, { at: 0.12, dur: 0.24, gain: 0.12, type: 'triangle', slideTo: 540 * k })
+  },
+  fox: (c, k) => {
+    tone(c, 920 * k, { dur: 0.07, gain: 0.12, slideTo: 1500 * k })
+    tone(c, 980 * k, { at: 0.1, dur: 0.08, gain: 0.1, slideTo: 1600 * k })
+  },
+  beaver: (c, k) => {
+    for (let i = 0; i < 5; i++) {
+      hiss(c, { at: i * 0.045, dur: 0.02, gain: 0.2, filter: 'bandpass', from: 2600 * k, q: 4 })
+    }
+    tone(c, 320 * k, { at: 0.02, dur: 0.12, gain: 0.06, type: 'triangle' })
+  },
+  eagle: (c, k) => {
+    tone(c, 2300 * k, { dur: 0.34, gain: 0.05, type: 'sawtooth', slideTo: 1400 * k })
+    hiss(c, { dur: 0.3, gain: 0.08, filter: 'bandpass', from: 3200, to: 2000, q: 3 })
+  },
+  raccoon: (c, k) => {
+    for (let i = 0; i < 6; i++) {
+      tone(c, (i % 2 ? 1500 : 1180) * k, { at: i * 0.04, dur: 0.035, gain: 0.07, type: 'triangle' })
+    }
+  },
+}
+
+const MOOD_PITCH: Record<string, number> = { happy: 1.12, smug: 1.04, sad: 0.88, mad: 0.94 }
+let lastVoice = -Infinity
+
+export function playVoice(kind: string, mood: string | null): void {
+  const voice = VOICES[kind as VoiceKind]
+  if (!voice) return
+  const c = audio()
+  if (!c) return
+  const now = performance.now()
+  if (now - lastVoice < 220) return
+  lastVoice = now
+  voice(c, MOOD_PITCH[mood ?? ''] ?? 1, mood === 'mad')
+}

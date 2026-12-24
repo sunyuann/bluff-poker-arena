@@ -209,6 +209,15 @@ class TableTalk(Event):
 
 
 @dataclass(frozen=True, slots=True)
+class Narration(Event):
+    """The table's narrator: public commentary on the board, all-ins and showdowns."""
+
+    kind: ClassVar[str] = "narration"
+    text: str
+    cue: str = ""  # street | allin | showdown | revenge | feud
+
+
+@dataclass(frozen=True, slots=True)
 class PlayerToAct(Event):
     """Public cue that ``seat`` is deciding — bots and humans alike.
 

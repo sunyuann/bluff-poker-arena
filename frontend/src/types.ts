@@ -117,6 +117,8 @@ export interface TableViewState {
   chat: ChatLine[]
   /** What each seat is saying right now (speech bubble), or null. */
   speech: (ChatLine | null)[]
+  /** Latest narrator caption (board reads, all-ins, showdowns, feuds). */
+  narration: { id: string; text: string; cue: string } | null
   reasoning: ReasoningLine[]
   insight: DecisionInsightView | null
   /** Seat whose latest Decision Lab tag was `bluff` (cleared on next insight / hand). */
@@ -195,6 +197,7 @@ export interface AwaitingPayload {
 
 export interface ChatLine {
   id: string
+  /** -1 for the narrator. */
   seat: number
   name: string
   text: string
@@ -326,6 +329,7 @@ export function emptyTableState(players: string[] = [], stacks: number[] = []): 
     awaiting: null,
     chat: [],
     speech: Array(n).fill(null),
+    narration: null,
     reasoning: [],
     insight: null,
     pendingBluffSeat: null,

@@ -28,9 +28,11 @@ from backend.engine.events import (
     DecisionInsight,
     Event,
     HandEnded,
+    Narration,
     PlayerActed,
     PlayerToAct,
     PotAwarded,
+    ShowdownRevealed,
     StreetDealt,
     StreetEquities,
     TableTalk,
@@ -192,7 +194,7 @@ class Match:
             return
         time.sleep(delay * (1.35 if kind == "post_deal" else 1.0))
 
-    def _say(self, lines: Iterable[TableTalk | None]) -> None:
+    def _say(self, lines: Iterable[TableTalk | Narration | None]) -> None:
         """Publish each line, then hold long enough for spectators to read it."""
         for line in lines:
             if line is None:
@@ -263,7 +265,8 @@ class Match:
                 [
                     self.director.before_action(
                         seat, action.type, all_in=all_in, aggressor=self._aggressor
-                    )
+                    ),
+                    *self.director.take_narration(),
                 ]
             )
         if note is not None:
@@ -293,20 +296,30 @@ class Match:
         all_in: bool,
         facing_bet: bool,
     ) -> None:
-        """Banter after a move: reactions, a comment on new cards, end-of-hand lines."""
+        """Banter and narration after a move: all-in call, reactions, new cards, the pot."""
+        director = self.director
         if action in (ActionType.BET, ActionType.RAISE):
             self._aggressor = seat
+            if all_in:
+                total = next((e.street_total for e in applied if isinstance(e, PlayerActed)), 0)
+                self._say([director.narrate_all_in(seat, total)])
         live = [p.seat for p in state.players if p.dealt_in and not p.folded]
-        self._say(
-            self.director.reactions(seat, action, all_in=all_in, facing_bet=facing_bet, live=live)
-        )
+        self._say(director.reactions(seat, action, all_in=all_in, facing_bet=facing_bet, live=live))
         for event in applied:
             if isinstance(event, StreetDealt):
                 self._aggressor = None
-            if isinstance(event, HandEnded):
-                self._say(self.director.hand_over(event.net, self.config.big_blind))
+                self._say([director.narrate_street(event.street, event.board, state.pot)])
         if any(isinstance(e, StreetDealt) for e in applied) and not state.is_complete:
-            self._say([self.director.on_street(live)])
+            self._say([director.on_street(live)])
+        ended = next((e for e in applied if isinstance(e, HandEnded)), None)
+        if ended is not None:
+            shown = any(isinstance(e, ShowdownRevealed) for e in applied)
+            for event in applied:
+                if isinstance(event, PotAwarded):
+                    self._say(
+                        [director.narrate_pot(event, shown, ended.net, self.config.big_blind)]
+                    )
+            self._say(director.hand_over(ended.net, self.config.big_blind))
 
     def _publish_runout(self, state: GameState) -> None:
         if self.config.equity_samples <= 0:

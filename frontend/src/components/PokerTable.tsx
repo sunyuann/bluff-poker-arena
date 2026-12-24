@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { profileForName } from '../characters'
 import { formatChips } from '../format'
+import { narrationMs, useNarration } from '../hooks/useNarration'
 import { useTableSounds } from '../hooks/useTableSounds'
 import { useTransient } from '../hooks/useTransient'
 import type { TableViewState } from '../types'
@@ -70,6 +71,10 @@ export function PokerTable({
       1650,
     )?.value ?? null
 
+  // Narrator subtitle, film-style, on the lower felt. Phones have no room on the
+  // felt, so there HandTicker shows it instead.
+  const caption = useNarration(state)
+
   const spawnFly = (
     from: { x: number; y: number },
     to: { x: number; y: number },
@@ -80,10 +85,7 @@ export function PokerTable({
     const dx = (to.x - from.x) * 4.4
     const dy = (to.y - from.y) * 4.4
     setFlies((list) => [...list, { id, x: from.x, y: from.y, dx, dy, amount, delay }])
-    window.setTimeout(
-      () => setFlies((list) => list.filter((f) => f.id !== id)),
-      780 + delay,
-    )
+    window.setTimeout(() => setFlies((list) => list.filter((f) => f.id !== id)), 780 + delay)
   }
 
   useEffect(() => {
@@ -184,6 +186,21 @@ export function PokerTable({
               >
                 {beat}
               </div>
+            </div>
+          )}
+
+          {caption && (
+            <div className="pointer-events-none absolute left-1/2 top-[69%] z-20 hidden w-[min(68%,27rem)] -translate-x-1/2 text-center sm:block">
+              <p
+                key={`caption-${caption.id}`}
+                aria-live="polite"
+                className="animate-caption inline-block rounded-lg bg-ink/80 px-2.5 py-1 font-display text-[11px] italic leading-snug text-cream shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm sm:px-3 sm:text-[13px]"
+                style={
+                  { '--caption-life': `${narrationMs(caption.value.text)}ms` } as CSSProperties
+                }
+              >
+                {caption.value.text}
+              </p>
             </div>
           )}
 

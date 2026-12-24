@@ -17,11 +17,15 @@ from __future__ import annotations
 
 import random
 import re
+from collections import Counter
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 
+from backend.arena import narrator
 from backend.engine.actions import ActionType
-from backend.engine.events import TableTalk
+from backend.engine.cards import Card
+from backend.engine.events import Narration, PotAwarded, TableTalk
+from backend.engine.observation import Street
 
 # Situations ----------------------------------------------------------------
 FOLD = "fold"
@@ -39,6 +43,8 @@ RETORT = "retort"  # answering whoever just needled you
 WIN = "win"
 LOSE = "lose"  # lost a big pot to {to}
 STREET = "street"  # a new board card lands
+RIVAL = "rival"  # facing {to}, who has beaten you in big pots before
+REVENGE = "revenge"  # finally beat {to}, who had beaten you
 
 _DEFAULT_MOODS: dict[str, str] = {
     FOLD: "sad",
@@ -56,6 +62,8 @@ _DEFAULT_MOODS: dict[str, str] = {
     WIN: "happy",
     LOSE: "sad",
     STREET: "thinking",
+    RIVAL: "smug",
+    REVENGE: "happy",
 }
 
 
@@ -74,7 +82,14 @@ class Voice:
 
 BULL = Voice(
     talkative=1.25,
-    moods={FOLD: "mad", FOLD_VS: "mad", LOSE: "mad", RETORT: "mad", REACT_AGGR: "mad"},
+    moods={
+        FOLD: "mad",
+        FOLD_VS: "mad",
+        LOSE: "mad",
+        RETORT: "mad",
+        REACT_AGGR: "mad",
+        RIVAL: "mad",
+    },
     lines={
         FOLD: (
             "Oh, this hand sucks!",
@@ -141,6 +156,8 @@ BULL = Voice(
             "Ugh. Ugly card.",
             "Now we're talking!",
         ),
+        RIVAL: ("You again, {to}. I haven't forgotten.", "*snorts* {to}. This time it's personal."),
+        REVENGE: ("Payback, {to}! How's that feel?", "*victory stomp* Told you I'd get you, {to}!"),
     },
 )
 
@@ -182,12 +199,14 @@ OWL = Voice(
             "Hmm. Interesting texture.",
             "*head swivels all the way round* I saw that.",
         ),
+        RIVAL: ("Ah, {to}. We meet again.", "I've been watching you, {to}. Closely."),
+        REVENGE: ("Balance restored, {to}.", "Hoo's laughing now, {to}?"),
     },
 )
 
 CAT = Voice(
     talkative=1.2,
-    moods={LOSE: "mad", RETORT: "mad", FOLD_VS: "mad"},
+    moods={LOSE: "mad", RETORT: "mad", FOLD_VS: "mad", RIVAL: "mad"},
     lines={
         FOLD: (
             "Ngmi on this one. *licks paw*",
@@ -212,6 +231,8 @@ CAT = Voice(
         WIN: ("We're so back!", "Up only. *purrs*", "Printed. Absolute cinema."),
         LOSE: ("Bro, {to} just rugged me.", "*HISSS* Down bad.", "I'm tilted fr, {to}."),
         STREET: ("*pupils go huge* Ooh, that card!", "Pump it, dealer!"),
+        RIVAL: ("You rugged me before, {to}. Not again.", "*arches back* {to}. Round two."),
+        REVENGE: ("Revenge arc complete, {to}. LFG!", "Who's down bad now, {to}? *purrs*"),
     },
 )
 
@@ -233,6 +254,8 @@ FOX = Voice(
         WIN: ("Equilibrium wins.", "*smug grin* Solved.", "Frequencies checked."),
         LOSE: ("Variance, {to}. Merely variance.", "Regret updated."),
         STREET: ("Recomputing…", "*tail flicks* Ranges just shifted."),
+        RIVAL: ("I have a file on you, {to}.", "Our history says you're bluffing, {to}."),
+        REVENGE: ("Exploited, {to}. As modelled.", "Regret minimised, {to}."),
     },
 )
 
@@ -257,6 +280,8 @@ BEAVER = Voice(
         WIN: ("Slow and steady.", "Another log on the pile.", "*happy tail slap* Dam right!"),
         LOSE: ("The sims didn't see that coming, {to}.", "Dam it all."),
         STREET: ("Recounting outs…", "*chews thoughtfully* Hm. Changes the maths."),
+        RIVAL: ("You flooded my dam last time, {to}.", "Rebuilt and ready, {to}."),
+        REVENGE: ("Dam repaired, {to}. With your chips.", "All square, {to}. Numbers win."),
     },
 )
 
@@ -278,6 +303,8 @@ EAGLE = Voice(
         WIN: ("*victory screech* Textbook.", "Discipline pays."),
         LOSE: ("Variance. Moving on.",),
         STREET: ("*scans the board* Noted.",),
+        RIVAL: ("Again, {to}.", "I remember you, {to}."),
+        REVENGE: ("Corrected, {to}.",),
     },
 )
 
@@ -300,6 +327,8 @@ RACCOON = Voice(
         WIN: ("Wait, I won? *trash-can dance*", "Treasure!"),
         LOSE: ("Easy come, easy go, {to}.", "*rummages for more chips* Got any spare, {to}?"),
         STREET: ("Ooh, shiny cards!", "*sniffs the board* Smells like a win."),
+        RIVAL: ("Oh, it's you, {to}! My favourite victim!", "Rematch, {to}! I brought snacks."),
+        REVENGE: ("Got my chips back, {to}! And some of yours!",),
     },
 )
 
@@ -312,6 +341,8 @@ GENERIC = Voice(
         ALL_IN: ("All in.",),
         WIN: ("Ship it.",),
         LOSE: ("Nice hand, {to}.",),
+        RIVAL: ("Again, {to}.",),
+        REVENGE: ("Got you back, {to}.",),
     },
 )
 
@@ -378,6 +409,10 @@ class Director:
     _voices: list[Voice] = field(init=False)
     _last_text: dict[int, str] = field(init=False, default_factory=dict)
     _quiet: int = field(init=False, default=len(_BREATHE))
+    # (winner, loser) -> big pots the winner has taken off the loser.
+    _beaten: Counter[tuple[int, int]] = field(init=False, default_factory=Counter)
+    _feuds_called: set[frozenset[int]] = field(init=False, default_factory=set)
+    _queued: list[Narration] = field(init=False, default_factory=list)
 
     def __post_init__(self) -> None:
         self._rng = random.Random(self.seed * 7919 + 17)
@@ -398,6 +433,20 @@ class Director:
 
     def label(self, seat: int) -> str:
         return self._labels[seat]
+
+    def grudge(self, seat: int, against: int) -> int:
+        """How many big pots ``against`` has taken off ``seat``."""
+        return self._beaten[(against, seat)]
+
+    def take_narration(self) -> list[Narration]:
+        out, self._queued = self._queued, []
+        return out
+
+    def _narrate(self, chance: float) -> bool:
+        if self.chatter <= 0 or self._rng.random() >= chance * self.chatter:
+            return False
+        self._quiet = 0  # the animals give the narrator room
+        return True
 
     # -- picking ---------------------------------------------------------
     def _roll(self, seat: int, chance: float, *, breathe: float = 0.0) -> bool:
@@ -449,11 +498,21 @@ class Director:
             situation = RAISE_VS
         else:
             situation = BET
-        if not self._roll(
-            seat, _ACTOR_CHANCE[situation], breathe=0.6 if situation == ALL_IN else 0
-        ):
+        chance = _ACTOR_CHANCE[situation]
+        feud = target is not None and self.grudge(seat, target) >= 2
+        if feud and situation != CHECK and self._rng.random() < 0.3:
+            situation = RIVAL
+        if not self._roll(seat, chance, breathe=0.6 if situation in (ALL_IN, RIVAL) else 0):
             return None
-        return self._line(seat, situation, target)
+        line = self._line(seat, situation, target)
+        if line is not None and situation == RIVAL and target is not None:
+            pair = frozenset((seat, target))
+            if pair not in self._feuds_called and self._narrate(0.8):
+                self._feuds_called.add(pair)
+                times = self._beaten[(seat, target)] + self._beaten[(target, seat)]
+                text = narrator.feud_line(self.label(seat), self.label(target), times, self._rng)
+                self._queued.append(Narration(text, cue="feud"))
+        return line
 
     def reactions(
         self,
@@ -498,18 +557,28 @@ class Director:
         return self._line(seat, STREET, None) if self._roll(seat, 0.35) else None
 
     def hand_over(self, net: Sequence[int], big_blind: int) -> list[TableTalk]:
-        """Winner gloats; whoever lost the most (if it hurt) grumbles at them."""
+        """Winner gloats (or savours revenge); the biggest loser grumbles at them."""
         if not net or max(net) <= 0:
             return []
         winner = max(range(len(net)), key=lambda s: net[s])
         loser = min(range(len(net)), key=lambda s: net[s])
         out: list[TableTalk] = []
         big_pot = max(net) >= 15 * big_blind
-        if self._roll(winner, 0.9 if big_pot else 0.3, breathe=1.0):
+        hurt = net[loser] <= -15 * big_blind and loser != winner
+        revenge = hurt and self.grudge(winner, loser) >= 2
+        if revenge and self._roll(winner, 1.0, breathe=1.0):
+            line = self._line(winner, REVENGE, loser)
+            if line is not None:
+                out.append(line)
+        elif self._roll(winner, 0.9 if big_pot else 0.3, breathe=1.0):
             target = loser if net[loser] < 0 and self._rng.random() < 0.35 else None
             line = self._line(winner, WIN, target)
             if line is not None:
                 out.append(line)
+        if revenge:
+            self._beaten[(loser, winner)] -= 1  # one old score settled
+        elif hurt:
+            self._beaten[(winner, loser)] += 1
         if (
             net[loser] <= -15 * big_blind
             and loser != winner
@@ -519,3 +588,46 @@ class Director:
             if line is not None:
                 out.append(line)
         return out
+
+    # -- narrator --------------------------------------------------------
+    def narrate_street(self, street: Street, board: Sequence[Card], pot: int) -> Narration | None:
+        if street is Street.FLOP and len(board) == 3:
+            text = narrator.read_flop(board, self._rng)
+            chance = 0.7
+        elif street in (Street.TURN, Street.RIVER) and len(board) >= 4:
+            text = narrator.read_card(street, board, pot, self._rng)
+            chance = 0.35 if street is Street.TURN else 0.55
+        else:
+            return None
+        return Narration(text, cue="street") if self._narrate(chance) else None
+
+    def narrate_all_in(self, seat: int, amount: int) -> Narration | None:
+        if not self._narrate(0.9):
+            return None
+        return Narration(narrator.all_in_line(self.label(seat), amount, self._rng), cue="allin")
+
+    def narrate_pot(
+        self, pot: PotAwarded, shown: bool, net: Sequence[int], big_blind: int
+    ) -> Narration | None:
+        """Call the main pot. Must run before :meth:`hand_over` updates the feud book."""
+        if pot.pot_index != 0 or not pot.winners:
+            return None
+        winner = pot.winners[0]
+        loser = min(range(len(net)), key=lambda s: net[s]) if net else winner
+        if (
+            loser != winner
+            and net[loser] <= -15 * big_blind
+            and self.grudge(winner, loser) >= 2
+            and self._narrate(1.0)
+        ):
+            text = narrator.revenge_line(self.label(winner), self.label(loser), self._rng)
+            return Narration(text, cue="revenge")
+        if shown and self._narrate(1.0):
+            text = narrator.showdown_line(
+                self.label(winner), pot.amount, pot.description, self._rng
+            )
+            return Narration(text, cue="showdown")
+        if not shown and pot.amount >= 15 * big_blind and self._narrate(0.5):
+            text = narrator.uncontested_line(self.label(winner), pot.amount, self._rng)
+            return Narration(text, cue="showdown")
+        return None

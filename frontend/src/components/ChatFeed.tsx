@@ -17,12 +17,20 @@ export function ChatFeed({ lines }: { lines: ChatLine[] }) {
         )}
         {lines.map((line) => (
           <div key={line.id} className="animate-fade-up border-l-2 border-felt/80 pl-2.5">
-            <span className="font-semibold text-brass-bright">{line.name}</span>
-            {line.toName ? <span className="text-muted"> → {line.toName}</span> : null}
-            <span className="text-cream/85">
-              {' '}
-              — <TalkText text={line.text} />
-            </span>
+            {line.seat < 0 ? (
+              <span className="italic text-brass">
+                <TalkText text={line.text} cueClass="text-brass" />
+              </span>
+            ) : (
+              <>
+                <span className="font-semibold text-brass-bright">{line.name}</span>
+                {line.toName ? <span className="text-muted"> → {line.toName}</span> : null}
+                <span className="text-cream/85">
+                  {' '}
+                  — <TalkText text={line.text} />
+                </span>
+              </>
+            )}
           </div>
         ))}
         <div ref={endRef} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { play } from '../sound'
+import { profileForName } from '../characters'
+import { play, playVoice } from '../sound'
 import type { TableViewState } from '../types'
 
 /**
@@ -44,6 +45,17 @@ export function useTableSounds(state: TableViewState, humanSeat: number | null):
     if (potAwarded) {
       const winner = state.stacks.findIndex((s, i) => s > (before.stacks[i] ?? s))
       if (winner >= 0) play(winner === humanSeat ? 'win' : 'winOther')
+    }
+
+    // A new line of table talk: the speaker's animal cry. Compared by content,
+    // because replays rebuild every line (and its id) on each step.
+    const said = state.chat[state.chat.length - 1]
+    const was = before.chat[before.chat.length - 1]
+    if (said && said.seat >= 0 && (said.text !== was?.text || said.seat !== was?.seat)) {
+      playVoice(
+        profileForName(state.players[said.seat] ?? '', said.seat === humanSeat).animal,
+        said.mood,
+      )
     }
 
     if (state.awaiting && !before.awaiting && state.awaiting.seat === humanSeat) play('turn')

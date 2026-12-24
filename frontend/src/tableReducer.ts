@@ -65,6 +65,7 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
         chat: state.chat.slice(-40),
         // End-of-hand gloats can still be on screen as the next hand deals.
         speech: Array.from({ length: n }, (_, i) => state.speech[i] ?? null),
+        narration: state.narration,
         reasoning: [],
         insight: null,
         pendingBluffSeat: null,
@@ -362,6 +363,25 @@ export function applyEvent(state: TableViewState, event: GameEvent): TableViewSt
       const speech = [...state.speech]
       speech[seat] = line
       return { ...state, chat: [...state.chat.slice(-40), line], speech }
+    }
+    case 'narration': {
+      const text = String(event.text ?? '')
+      const id = nextId()
+      const line = {
+        id,
+        seat: -1,
+        name: 'Narrator',
+        text,
+        at: Date.now(),
+        to: null,
+        toName: null,
+        mood: null,
+      }
+      return {
+        ...state,
+        narration: { id, text, cue: String(event.cue ?? '') },
+        chat: [...state.chat.slice(-40), line],
+      }
     }
     case 'tilt_started': {
       const seat = Number(event.seat)

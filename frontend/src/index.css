@@ -408,6 +408,27 @@
   }
 }
 
+@keyframes caption-life {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-caption {
+  animation: caption-life var(--caption-life, 3500ms) ease-out both;
+}
+
 .animate-speech {
   animation: speech-life var(--speech-life, 3000ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -691,6 +712,7 @@
   .face-svg,
   .animate-action-callout,
   .animate-speech,
+  .animate-caption,
   .animate-street-banner,
   .animate-pot-bump,
   .animate-chip-toss,
