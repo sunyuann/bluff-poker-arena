@@ -8,7 +8,7 @@ A from-scratch Texas Hold'em engine, a roster of bots (from a coin-flipper to a 
 
 ![Bluff in motion: dealing, table talk, narrator, range grid and showdown](docs/demo.gif)
 
-**[▶ Watch the full 90-second tour (MP4)](docs/demo.mp4)**
+**[▶ Watch the full 85-second tour (MP4)](docs/demo.mp4)**
 
 </div>
 

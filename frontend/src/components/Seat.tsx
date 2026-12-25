@@ -104,6 +104,10 @@ export function Seat({
   )
   const cos = Math.cos(rad)
   const bubbleAlign = cos > 0.55 ? 'end' : cos < -0.55 ? 'start' : 'center'
+  // The seats at the very top and bottom face the showdown banner. Their bubbles
+  // would land on it, so on screens that show the banner they step aside (the line
+  // is still in the Talk tab).
+  const yieldsToBanner = Boolean(state.showdown) && Math.abs(cos) < 0.35
   const faceMood = speech?.value.mood ?? (toAct && mood !== 'mad' ? 'thinking' : mood)
 
   // Count stack changes so the chip total can "tick" when it moves.
@@ -165,6 +169,7 @@ export function Seat({
             align={bubbleAlign}
             ms={lineMs}
             compact={compact}
+            className={yieldsToBanner ? 'sm:hidden' : ''}
           />
         ) : null}
         {callout ? (

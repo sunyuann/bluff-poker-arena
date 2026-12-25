@@ -29,6 +29,7 @@ export function SpeechBubble({
   align,
   ms,
   compact = false,
+  className = '',
 }: {
   text: string
   accent: string
@@ -36,6 +37,7 @@ export function SpeechBubble({
   align: 'start' | 'center' | 'end'
   ms: number
   compact?: boolean
+  className?: string
 }) {
   const horizontal =
     align === 'start' ? 'left-0' : align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2'
@@ -46,7 +48,7 @@ export function SpeechBubble({
       aria-live="polite"
       className={`pointer-events-none absolute z-50 ${horizontal} ${
         below ? 'top-full mt-2.5' : 'bottom-full mb-2.5'
-      }`}
+      } ${className}`}
     >
       <div
         className={`animate-speech relative w-max rounded-2xl border-2 bg-cream font-semibold leading-snug text-ink shadow-[0_10px_28px_rgba(0,0,0,0.5)] ${
