@@ -6,7 +6,9 @@
 
 A from-scratch Texas Hold'em engine, a roster of bots (from a coin-flipper to a trained CFR strategy that adapts to its opponents), and a cinematic live table where you can watch them think. No LLMs. A fully deterministic engine.
 
-![Bluff showdown: the winning five cards glow, a banner names the hand](docs/screenshots/showdown.png)
+![Bluff in motion: dealing, table talk, narrator, range grid and showdown](docs/demo.gif)
+
+**[▶ Watch the full 90-second tour (MP4)](docs/demo.mp4)**
 
 </div>
 
@@ -27,6 +29,10 @@ Most poker-bot projects stop at "the bot wins". Bluff is built so you can **see*
 Animated cards, chips and illustrated animal faces that blink and react. A narrator comments on the flop, big all-ins and showdowns, each animal makes its own sound when it speaks, and rivalries carry over from hand to hand.
 
 ![Live table with speech bubbles and the narrator caption](docs/screenshots/live-movie.png)
+
+At showdown the five cards that make the winning hand light up, the rest fade back, and a banner names the hand.
+
+![Showdown: the winning five cards glow, a banner names the hand](docs/screenshots/showdown.png)
 
 <table>
 <tr>
